@@ -1,0 +1,15 @@
+# Python virtual environment
+.venv/
+
+# Sensitive information
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+
+# macOS system files
+.DS_Store
+
+# Testing cache
+.pytest_cache/
