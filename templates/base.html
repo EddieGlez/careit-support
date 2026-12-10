@@ -52,19 +52,26 @@
 
 
                
+        
         <a href="{{ url_for('tickets_page') }}"
-          class="nav-item {% if request.endpoint == 'tickets_page' %}active{% endif %}">
+        class="nav-item {% if request.endpoint in ['tickets_page', 'ticket_details_page'] %}active{% endif %}">
 
-           <i class="bi bi-ticket-perforated"></i>
-           Tickets
+            <i class="bi bi-ticket-perforated"></i>
+            Tickets
 
         </a>
 
 
-                <span class="nav-item disabled">
-                    <i class="bi bi-plus-circle"></i>
-                    New Ticket
-                </span>
+
+                
+        <a href="{{ url_for('new_ticket_page') }}"
+          class="nav-item {% if request.endpoint == 'new_ticket_page' %}active{% endif %}">
+
+         <i class="bi bi-plus-circle"></i>
+         New Ticket
+
+        </a>
+
 
                 <span class="nav-item disabled">
                     <i class="bi bi-bar-chart"></i>

@@ -251,3 +251,120 @@ body {
     background-color: #e2e8f0;
     color: #475569;
 }
+
+
+/* ==============================
+   Ticket creation form
+   ============================== */
+
+.ticket-form-card {
+    max-width: 900px;
+}
+
+.form-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.form-control,
+.form-select {
+    padding: 11px 12px;
+    border-color: #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+textarea.form-control {
+    resize: vertical;
+}
+
+/* AI assistant panel */
+
+.ai-panel {
+    background-color: #f5f3ff;
+    border: 1px solid #ddd6fe;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.ai-panel h5 {
+    color: #6d28d9;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.ai-panel h5 i {
+    margin-right: 6px;
+}
+
+.ai-panel p {
+    font-size: 14px;
+}
+
+.ai-panel small {
+    font-size: 12px;
+}
+
+
+
+/* ==============================
+   Ticket details page
+   ============================== */
+
+.detail-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--muted-color);
+    margin-bottom: 6px;
+}
+
+.detail-value {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-color);
+    margin-bottom: 0;
+}
+
+.issue-description {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #334155;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.page-header .status-badge {
+    font-size: 14px;
+    padding: 8px 14px;
+}
+
+.modal-content {
+    border: none;
+    border-radius: 12px;
+}
+
+.modal-header,
+.modal-footer {
+    padding: 20px;
+}
+
+.modal-body {
+    padding: 24px;
+}
+
+.btn {
+    border-radius: 8px;
+}
+
+#resolution_notes {
+    min-height: 150px;
+}

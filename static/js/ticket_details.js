@@ -1,0 +1,204 @@
+
+const form = document.getElementById("editTicketForm");
+
+const ticketId = form.dataset.ticketId;
+
+const saveButton = document.getElementById("saveButton");
+
+const formMessage = document.getElementById("formMessage");
+
+const statusField = document.getElementById("status");
+
+const notesField = document.getElementById("resolution_notes");
+
+const deleteButton = document.getElementById(
+    "confirmDeleteButton"
+);
+
+const deleteMessage = document.getElementById(
+    "deleteMessage"
+);
+
+
+// Display response messages
+
+function showMessage(message, type) {
+
+    formMessage.textContent = message;
+
+    formMessage.className = `alert alert-${type}`;
+
+}
+
+
+// Require notes for completed tickets
+
+function updateNotesRequirement() {
+
+    notesField.required = [
+        "Resolved",
+        "Closed"
+    ].includes(statusField.value);
+
+}
+
+statusField.addEventListener(
+    "change",
+    updateNotesRequirement
+);
+
+updateNotesRequirement();
+
+
+// ==============================
+// UPDATE TICKET
+// ==============================
+
+form.addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    const ticketData = {
+
+        priority: document.getElementById("priority").value,
+
+        status: statusField.value,
+
+        resolution_notes: notesField.value.trim()
+
+    };
+
+    saveButton.disabled = true;
+    deleteButton.disabled = true;
+
+    saveButton.textContent = "Saving changes...";
+
+    formMessage.classList.add("d-none");
+
+    let saved = false;
+
+    try {
+
+        const response = await fetch(
+            `/api/tickets/${ticketId}`,
+            {
+
+                method: "PUT",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(ticketData)
+
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                result.error || "Unable to update ticket"
+            );
+
+        }
+
+        saved = true;
+
+        showMessage(
+            "Ticket updated successfully!",
+            "success"
+        );
+
+        // Reload to display updated database information
+
+        setTimeout(function () {
+
+            window.location.reload();
+
+        }, 1000);
+
+    } catch (error) {
+
+        showMessage(
+            error.message || "An unexpected error occurred",
+            "danger"
+        );
+
+    } finally {
+
+        if (!saved) {
+
+            saveButton.disabled = false;
+            deleteButton.disabled = false;
+
+            saveButton.textContent = "Save Changes";
+
+        }
+
+    }
+
+});
+
+
+// ==============================
+// DELETE TICKET
+// ==============================
+
+deleteButton.addEventListener("click", async function () {
+
+    deleteButton.disabled = true;
+    saveButton.disabled = true;
+
+    deleteButton.textContent = "Deleting...";
+
+    deleteMessage.classList.add("d-none");
+
+    let deleted = false;
+
+    try {
+
+        const response = await fetch(
+            `/api/tickets/${ticketId}`,
+            {
+
+                method: "DELETE"
+
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                result.error || "Unable to delete ticket"
+            );
+
+        }
+
+        deleted = true;
+
+        window.location.href = "/tickets";
+
+    } catch (error) {
+
+        deleteMessage.textContent = error.message;
+
+        deleteMessage.classList.remove("d-none");
+
+    } finally {
+
+        if (!deleted) {
+
+            deleteButton.disabled = false;
+            saveButton.disabled = false;
+
+            deleteButton.textContent = "Delete Ticket";
+
+        }
+
+    }
+
+});

@@ -1,0 +1,438 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Ticket #{{ ticket.ticket_id }} | CareIT Support
+{% endblock %}
+
+{% block content %}
+
+<!-- Page navigation -->
+
+<div class="page-header">
+
+    <a href="{{ url_for('tickets_page') }}"
+       class="text-decoration-none">
+
+        <i class="bi bi-arrow-left"></i>
+        Back to Tickets
+
+    </a>
+
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mt-3">
+
+        <div>
+
+            <p class="text-secondary mb-1">
+                Ticket #{{ ticket.ticket_id }}
+            </p>
+
+            <h1>{{ ticket.title }}</h1>
+
+        </div>
+
+        <span id="currentStatus"
+              class="status-badge
+              status-{{ ticket.status | lower | replace(' ', '-') }}">
+
+            {{ ticket.status }}
+
+        </span>
+
+    </div>
+
+</div>
+
+<div class="row g-4">
+
+    <!-- Left column -->
+
+    <div class="col-lg-7">
+
+        <!-- Incident information -->
+
+        <div class="content-card mt-0">
+
+            <h5 class="mb-4">
+                Incident Information
+            </h5>
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+
+                    <p class="detail-label">
+                        Application
+                    </p>
+
+                    <p class="detail-value">
+                        {{ ticket.application }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <p class="detail-label">
+                        Department
+                    </p>
+
+                    <p class="detail-value">
+                        {{ ticket.department }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <p class="detail-label">
+                        Created
+                    </p>
+
+                    <p class="detail-value">
+                        {{ ticket.created_at.strftime(
+                            '%b %d, %Y at %I:%M %p'
+                        ) }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <p class="detail-label">
+                        Last Updated
+                    </p>
+
+                    <p class="detail-value">
+                        {{ ticket.updated_at.strftime(
+                            '%b %d, %Y at %I:%M %p'
+                        ) }}
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <p class="detail-label">
+                        Resolved At
+                    </p>
+
+                    <p class="detail-value">
+
+                        {% if ticket.resolved_at %}
+
+                            {{ ticket.resolved_at.strftime(
+                                '%b %d, %Y at %I:%M %p'
+                            ) }}
+
+                        {% else %}
+
+                            Not resolved
+
+                        {% endif %}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <hr>
+
+            <p class="detail-label">
+                Issue Description
+            </p>
+
+            <div class="issue-description">
+                {{ ticket.description }}
+            </div>
+
+        </div>
+
+        <!-- AI recommendations -->
+
+        <div class="content-card ai-panel">
+
+            <h5>
+
+                <i class="bi bi-stars"></i>
+                AI Recommendations
+
+            </h5>
+
+            {% if ticket.ai_category %}
+
+                <p class="detail-label">AI Category</p>
+
+                <p>{{ ticket.ai_category }}</p>
+
+                <p class="detail-label">
+                    Suggested Priority
+                </p>
+
+                <p>{{ ticket.ai_suggested_priority }}</p>
+
+                <p class="detail-label">
+                    Troubleshooting Recommendations
+                </p>
+
+                <div class="issue-description">
+                    {{ ticket.ai_recommendations or '' }}
+                </div>
+
+            {% else %}
+
+                <p class="text-secondary">
+                    This ticket has not been analyzed by AI.
+                </p>
+
+            {% endif %}
+
+            <button type="button"
+                    id="analyzeButton"
+                    class="btn btn-outline-primary"
+                    disabled>
+
+                <i class="bi bi-stars"></i>
+                Analyze with AI
+
+            </button>
+
+            <small class="d-block mt-2 text-secondary">
+                AI integration coming soon.
+            </small>
+
+        </div>
+
+    </div>
+
+    <!-- Right column -->
+
+    <div class="col-lg-5">
+
+        <div class="content-card mt-0">
+
+            <h5 class="mb-4">
+                Manage Incident
+            </h5>
+
+            <form id="editTicketForm"
+                  data-ticket-id="{{ ticket.ticket_id }}">
+
+                <!-- Priority -->
+
+                <div class="mb-3">
+
+                    <label for="priority"
+                           class="form-label">
+                        Priority
+                    </label>
+
+                    <select id="priority"
+                            class="form-select"
+                            required>
+
+                        {% for priority in
+                            ['Low', 'Medium', 'High', 'Critical'] %}
+
+                            <option value="{{ priority }}"
+                                {% if ticket.priority == priority %}
+                                    selected
+                                {% endif %}>
+
+                                {{ priority }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <!-- Status -->
+
+                <div class="mb-3">
+
+                    <label for="status"
+                           class="form-label">
+                        Status
+                    </label>
+
+                    <select id="status"
+                            class="form-select"
+                            required>
+
+                        {% for status in
+                            ['Open', 'In Progress', 'Resolved', 'Closed'] %}
+
+                            <option value="{{ status }}"
+                                {% if ticket.status == status %}
+                                    selected
+                                {% endif %}>
+
+                                {{ status }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <!-- Resolution notes -->
+
+                <div class="mb-4">
+
+                    <label for="resolution_notes"
+                           class="form-label">
+
+                        Resolution Notes
+
+                    </label>
+
+                    <textarea id="resolution_notes"
+                              class="form-control"
+                              rows="7"
+                              placeholder="Document troubleshooting and resolution steps...">{{ ticket.resolution_notes or '' }}</textarea>
+
+                    <div class="form-text">
+
+                        Resolution notes are required
+                        when resolving or closing a ticket.
+
+                    </div>
+
+                </div>
+
+                <!-- Response messages -->
+
+                <div id="formMessage"
+                     class="alert d-none"
+                     role="alert"
+                     aria-live="polite">
+                </div>
+
+                <!-- Save button -->
+
+                <button type="submit"
+                        id="saveButton"
+                        class="btn btn-primary w-100">
+
+                    <i class="bi bi-check-circle"></i>
+                    Save Changes
+
+                </button>
+
+            </form>
+
+            <hr>
+
+            <!-- Delete button -->
+
+            <button type="button"
+                    class="btn btn-outline-danger w-100"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteTicketModal">
+
+                <i class="bi bi-trash"></i>
+                Delete Ticket
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Delete confirmation modal -->
+
+<div class="modal fade"
+     id="deleteTicketModal"
+     tabindex="-1"
+     aria-labelledby="deleteModalTitle"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title"
+                    id="deleteModalTitle">
+                    Delete Support Ticket
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <p>
+
+                    Are you sure you want to delete
+                    ticket #{{ ticket.ticket_id }}?
+
+                </p>
+
+                <p class="fw-semibold">
+                    {{ ticket.title }}
+                </p>
+
+                <p class="text-danger mb-0">
+
+                    This action is permanent
+                    and cannot be undone.
+
+                </p>
+
+                <div id="deleteMessage"
+                     class="alert alert-danger d-none mt-3"
+                     role="alert">
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Cancel
+
+                </button>
+
+                <button type="button"
+                        id="confirmDeleteButton"
+                        class="btn btn-danger">
+
+                    Delete Ticket
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{{ url_for('static', filename='js/ticket_details.js') }}">
+</script>
+
+{% endblock %}

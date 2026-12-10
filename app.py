@@ -1,3 +1,4 @@
+from reference_service import get_reference_data
 from flask import Flask, jsonify, request, render_template
 
 import mysql.connector
@@ -337,6 +338,49 @@ def tickets_page():
         )
 
         return "Unable to load tickets", 500
+
+@app.route("/tickets/new")
+def new_ticket_page():
+
+    try:
+        reference_data = get_reference_data()
+
+        return render_template(
+            "create_ticket.html",
+            applications=reference_data["applications"],
+            departments=reference_data["departments"]
+        )
+
+    except mysql.connector.Error:
+
+        app.logger.exception(
+            "Failed to load ticket creation page"
+        )
+
+        return "Unable to load ticket form", 500
+
+
+@app.route("/tickets/<int:ticket_id>")
+def ticket_details_page(ticket_id):
+
+    try:
+        ticket = get_ticket_by_id(ticket_id)
+
+        if ticket is None:
+            return "Ticket not found", 404
+
+        return render_template(
+            "ticket_details.html",
+            ticket=ticket
+        )
+
+    except mysql.connector.Error:
+
+        app.logger.exception(
+            "Failed to load ticket details page"
+        )
+
+        return "Unable to load ticket details", 500
 
 
 if __name__ == "__main__":

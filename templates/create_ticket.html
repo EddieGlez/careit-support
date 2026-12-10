@@ -1,0 +1,225 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Create Ticket | CareIT Support
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <h1>Create New Ticket</h1>
+
+    <p>
+        Report a new application or technical incident.
+    </p>
+
+</div>
+
+<div class="content-card ticket-form-card">
+
+    <form id="createTicketForm">
+
+        <!-- Issue title -->
+
+        <div class="mb-4">
+
+            <label for="title" class="form-label">
+                Issue Title *
+            </label>
+
+            <input type="text"
+                   id="title"
+                   name="title"
+                   class="form-control"
+                   maxlength="200"
+                   placeholder="Enter a brief issue title"
+                   required>
+
+        </div>
+
+        <!-- Application and department -->
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-6">
+
+                <label for="application_id"
+                       class="form-label">
+                    Application *
+                </label>
+
+                <select id="application_id"
+                        name="application_id"
+                        class="form-select"
+                        required>
+
+                    <option value="">
+                        Select application
+                    </option>
+
+                    {% for application in applications %}
+
+                    <option value="{{ application.application_id }}">
+
+                        {{ application.name }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <label for="department_id"
+                       class="form-label">
+                    Department *
+                </label>
+
+                <select id="department_id"
+                        name="department_id"
+                        class="form-select"
+                        required>
+
+                    <option value="">
+                        Select department
+                    </option>
+
+                    {% for department in departments %}
+
+                    <option value="{{ department.department_id }}">
+
+                        {{ department.name }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <!-- Description -->
+
+        <div class="mb-4">
+
+            <label for="description" class="form-label">
+                Issue Description *
+            </label>
+
+            <textarea id="description"
+                      name="description"
+                      class="form-control"
+                      rows="5"
+                      placeholder="Describe the issue and its operational impact..."
+                      required></textarea>
+
+            <div class="form-text">
+                Use fictional information only.
+                Do not enter patient or confidential data.
+            </div>
+
+        </div>
+
+        <!-- Priority -->
+
+        <div class="mb-4">
+
+            <label for="priority" class="form-label">
+                Priority
+            </label>
+
+            <select id="priority"
+                    name="priority"
+                    class="form-select">
+
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+                <option value="Critical">Critical</option>
+
+            </select>
+
+        </div>
+
+        <!-- AI integration placeholder -->
+
+        <div class="ai-panel mb-4">
+
+            <h5>
+                <i class="bi bi-stars"></i>
+                AI-Assisted Classification
+            </h5>
+
+            <p class="text-secondary">
+
+                Analyze the reported issue to generate
+                suggested priorities, categories and
+                troubleshooting recommendations.
+
+            </p>
+
+            <button type="button"
+                    id="analyzeButton"
+                    class="btn btn-outline-primary"
+                    disabled>
+
+                <i class="bi bi-stars"></i>
+                Analyze with AI
+
+            </button>
+
+            <small class="d-block mt-2 text-secondary">
+                Coming soon: AI integration.
+            </small>
+
+        </div>
+
+        <!-- Response messages -->
+
+        <div id="formMessage"
+             class="alert d-none"
+             role="alert"
+             aria-live="polite">
+        </div>
+
+        <!-- Form actions -->
+
+        <div class="d-flex justify-content-end gap-2">
+
+            <a href="{{ url_for('tickets_page') }}"
+               class="btn btn-outline-secondary">
+
+                Cancel
+
+            </a>
+
+            <button type="submit"
+                    id="submitButton"
+                    class="btn btn-primary">
+
+                <i class="bi bi-plus-circle"></i>
+                Create Ticket
+
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{{ url_for('static', filename='js/create_ticket.js') }}">
+</script>
+
+{% endblock %}
