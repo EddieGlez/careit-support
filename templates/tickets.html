@@ -1,0 +1,237 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Support Tickets | CareIT Support
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>Support Tickets</h1>
+    <p>Monitor and manage application incidents.</p>
+</div>
+
+<div class="content-card">
+
+    <div class="d-flex justify-content-between
+                align-items-center mb-4">
+
+        <h5 class="mb-0">Ticket Management</h5>
+
+        <span class="text-secondary">
+            {{ tickets | length }} tickets
+        </span>
+
+    </div>
+
+
+<!-- Search and filter controls -->
+
+<form method="GET"
+      action="{{ url_for('tickets_page') }}"
+      class="row g-3 mb-4">
+
+    <!-- Search -->
+
+    <div class="col-md-4">
+
+        <label for="search" class="form-label">
+            Search
+        </label>
+
+        <input type="text"
+               id="search"
+               name="search"
+               class="form-control"
+               placeholder="Search issue or application..."
+               value="{{ request.args.get('search', '') }}">
+
+    </div>
+
+    <!-- Status -->
+
+    <div class="col-md-3">
+
+        <label for="status" class="form-label">
+            Status
+        </label>
+
+        <select id="status"
+                name="status"
+                class="form-select">
+
+            <option value="">All Statuses</option>
+
+            {% for status in
+                ['Open', 'In Progress', 'Resolved', 'Closed'] %}
+
+                <option value="{{ status }}"
+                    {% if request.args.get('status') == status %}
+                        selected
+                    {% endif %}>
+
+                    {{ status }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <!-- Priority -->
+
+    <div class="col-md-3">
+
+        <label for="priority" class="form-label">
+            Priority
+        </label>
+
+        <select id="priority"
+                name="priority"
+                class="form-select">
+
+            <option value="">All Priorities</option>
+
+            {% for priority in
+                ['Low', 'Medium', 'High', 'Critical'] %}
+
+                <option value="{{ priority }}"
+                    {% if request.args.get('priority') == priority %}
+                        selected
+                    {% endif %}>
+
+                    {{ priority }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <!-- Filter buttons -->
+
+    <div class="col-md-2 d-flex align-items-end gap-2">
+
+        <button type="submit"
+                class="btn btn-primary">
+
+            <i class="bi bi-search"></i>
+            Filter
+
+        </button>
+
+        <a href="{{ url_for('tickets_page') }}"
+           class="btn btn-outline-secondary"
+           title="Clear filters">
+
+            <i class="bi bi-x-lg"></i>
+
+        </a>
+
+    </div>
+
+</form>
+
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Issue</th>
+                    <th>Application</th>
+                    <th>Department</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for ticket in tickets %}
+
+                <tr>
+
+                    <td class="text-secondary">
+                        #{{ ticket.ticket_id }}
+                    </td>
+
+                    <td class="fw-semibold">
+                        {{ ticket.title }}
+                    </td>
+
+                    <td>
+                        {{ ticket.application }}
+                    </td>
+
+                    <td>
+                        {{ ticket.department }}
+                    </td>
+
+                    <td>
+                        <span class="priority-badge
+                            priority-{{ ticket.priority | lower }}">
+
+                            {{ ticket.priority }}
+
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="status-badge
+                            status-{{ ticket.status | lower | replace(' ', '-') }}">
+
+                            {{ ticket.status }}
+
+                        </span>
+                    </td>
+
+                    <td>
+                        {{ ticket.created_at.strftime('%b %d, %Y') }}
+                    </td>
+
+                    <td>
+
+                        <a href="{{ url_for('ticket_details', ticket_id=ticket.ticket_id) }}"
+                           class="btn btn-sm btn-outline-primary"
+                           title="View ticket">
+
+                            <i class="bi bi-eye"></i>
+
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="8"
+                        class="text-center text-secondary py-5">
+
+                        No tickets found.
+
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

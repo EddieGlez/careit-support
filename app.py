@@ -1,8 +1,9 @@
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, render_template
 
 import mysql.connector
 
 from database import connect_database
+from analytics import get_dashboard_stats
 
 from ticket_service import (
     get_all_tickets,
@@ -15,9 +16,27 @@ from ticket_service import (
 app = Flask(__name__)
 
 
+
 @app.route("/")
 def home():
-    return "Welcome to CareIT Support!"
+
+    try:
+
+        stats = get_dashboard_stats()
+
+        return render_template(
+            "dashboard.html",
+            stats=stats
+        )
+
+    except mysql.connector.Error:
+
+        app.logger.exception(
+            "Failed to load dashboard"
+        )
+
+        return "Unable to load dashboard", 500
+
 
 
 @app.route("/api/health")
@@ -289,6 +308,35 @@ def remove_ticket(ticket_id):
         return jsonify({
             "error": "Unable to delete ticket"
         }), 500
+
+
+
+@app.route("/tickets")
+def tickets_page():
+
+    try:
+        status = request.args.get("status")
+        priority = request.args.get("priority")
+        search = request.args.get("search")
+
+        tickets = get_all_tickets(
+            status=status,
+            priority=priority,
+            search=search
+        )
+
+        return render_template(
+            "tickets.html",
+            tickets=tickets
+        )
+
+    except mysql.connector.Error:
+
+        app.logger.exception(
+            "Failed to load tickets page"
+        )
+
+        return "Unable to load tickets", 500
 
 
 if __name__ == "__main__":

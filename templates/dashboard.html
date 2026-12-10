@@ -1,0 +1,114 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Dashboard | CareIT Support
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>Dashboard</h1>
+    <p>Healthcare IT operations overview</p>
+</div>
+
+<!-- Statistics -->
+
+<div class="row g-3">
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+
+            <div class="d-flex justify-content-between">
+                <p class="stat-label">Total Tickets</p>
+                <i class="bi bi-layers stat-icon text-primary"></i>
+            </div>
+
+            <p class="stat-value">
+                {{ stats.total_tickets }}
+            </p>
+
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+
+            <div class="d-flex justify-content-between">
+                <p class="stat-label">Open Tickets</p>
+                <i class="bi bi-exclamation-circle stat-icon text-danger"></i>
+            </div>
+
+            <p class="stat-value text-danger">
+                {{ stats.open_tickets }}
+            </p>
+
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+
+            <div class="d-flex justify-content-between">
+                <p class="stat-label">In Progress</p>
+                <i class="bi bi-clock stat-icon text-warning"></i>
+            </div>
+
+            <p class="stat-value text-warning">
+                {{ stats.in_progress_tickets }}
+            </p>
+
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+
+            <div class="d-flex justify-content-between">
+                <p class="stat-label">Completed</p>
+                <i class="bi bi-check-circle stat-icon text-success"></i>
+            </div>
+
+            <p class="stat-value text-success">
+                {{ stats.completed_tickets }}
+            </p>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- AI section -->
+
+<div class="content-card">
+
+    <h5>
+        <i class="bi bi-stars text-primary"></i>
+        AI Operational Insights
+    </h5>
+
+    <p class="text-secondary mb-0">
+        AI-powered ticket classification,
+        troubleshooting recommendations and
+        operational analysis will appear here
+        after AI integration.
+    </p>
+
+</div>
+
+<!-- Project information -->
+
+<div class="content-card">
+
+    <h5>About CareIT Support</h5>
+
+    <p class="text-secondary mb-0">
+        A healthcare IT support and analytics
+        application designed to manage application
+        incidents, improve operational workflows,
+        and support data-driven decision-making.
+    </p>
+
+</div>
+
+{% endblock %}
