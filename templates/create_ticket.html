@@ -150,36 +150,101 @@ Create Ticket | CareIT Support
 
         <!-- AI integration placeholder -->
 
-        <div class="ai-panel mb-4">
+        
+<div class="ai-panel mb-4">
 
-            <h5>
-                <i class="bi bi-stars"></i>
-                AI-Assisted Classification
-            </h5>
+    <h5>
+        <i class="bi bi-stars"></i>
+        AI-Assisted Classification
+    </h5>
 
-            <p class="text-secondary">
+    <p class="text-secondary">
+        Generate a suggested category, priority
+        and troubleshooting recommendations.
+    </p>
 
-                Analyze the reported issue to generate
-                suggested priorities, categories and
-                troubleshooting recommendations.
+    <button type="button"
+            id="analyzeButton"
+            class="btn btn-outline-primary">
 
-            </p>
+        <i class="bi bi-stars"></i>
+        Analyze with AI
 
-            <button type="button"
-                    id="analyzeButton"
-                    class="btn btn-outline-primary"
-                    disabled>
+    </button>
 
-                <i class="bi bi-stars"></i>
-                Analyze with AI
+    <!-- AI response messages -->
 
-            </button>
+    <div id="aiMessage"
+         class="alert d-none mt-3"
+         role="alert"
+         aria-live="polite">
+    </div>
 
-            <small class="d-block mt-2 text-secondary">
-                Coming soon: AI integration.
-            </small>
+    <!-- AI results -->
+
+    <div id="aiResults" class="d-none mt-4">
+
+        <hr>
+
+        <div class="row g-3 mb-3">
+
+            <div class="col-md-6">
+
+                <p class="detail-label">AI Category</p>
+
+                <p id="aiCategory"
+                   class="detail-value">
+                </p>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <p class="detail-label">
+                    Suggested Priority
+                </p>
+
+                <p id="aiPriority"
+                   class="detail-value">
+                </p>
+
+            </div>
 
         </div>
+
+        <p class="detail-label">
+            Priority Reasoning
+        </p>
+
+        <p id="aiReasoning"></p>
+
+        <p class="detail-label">
+            Troubleshooting Recommendations
+        </p>
+
+        <ol id="aiRecommendations"></ol>
+
+        <button type="button"
+                id="usePriorityButton"
+                class="btn btn-sm btn-outline-primary">
+
+            <i class="bi bi-check-circle"></i>
+            Use Suggested Priority
+
+        </button>
+
+    </div>
+
+    <small class="d-block mt-3 text-secondary">
+
+        AI recommendations require human review.
+        Use fictional information only.
+        Preview recommendations are not saved automatically.
+
+    </small>
+
+</div>
+
 
         <!-- Response messages -->
 
@@ -223,3 +288,4 @@ Create Ticket | CareIT Support
 </script>
 
 {% endblock %}
+

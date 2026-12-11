@@ -102,3 +102,224 @@ form.addEventListener("submit", async function (event) {
     }
 
 });
+
+
+
+// ==============================
+// AI-ASSISTED TICKET CREATION
+// ==============================
+
+const analyzeButton = document.getElementById(
+    "analyzeButton"
+);
+
+const aiMessage = document.getElementById(
+    "aiMessage"
+);
+
+const aiResults = document.getElementById(
+    "aiResults"
+);
+
+const usePriorityButton = document.getElementById(
+    "usePriorityButton"
+);
+
+let suggestedPriority = null;
+
+
+// Display AI messages
+
+function showAiMessage(message, type) {
+
+    aiMessage.textContent = message;
+
+    aiMessage.className = `alert alert-${type} mt-3`;
+
+}
+
+
+// Retrieve current form information
+
+function getAnalysisData() {
+
+    return {
+
+        title: document.getElementById("title").value.trim(),
+
+        description: document.getElementById(
+            "description"
+        ).value.trim(),
+
+        application_id: Number(
+            document.getElementById("application_id").value
+        ),
+
+        department_id: Number(
+            document.getElementById("department_id").value
+        )
+
+    };
+
+}
+
+
+// Analyze the new ticket
+
+analyzeButton.addEventListener("click", async function () {
+
+    if (!form.reportValidity()) {
+        return;
+    }
+
+    const ticketData = getAnalysisData();
+
+    if (!ticketData.title || !ticketData.description) {
+
+        showAiMessage(
+            "Please complete the title and description.",
+            "warning"
+        );
+
+        return;
+
+    }
+
+    analyzeButton.disabled = true;
+    submitButton.disabled = true;
+
+    analyzeButton.textContent = "Analyzing ticket...";
+
+    aiMessage.classList.add("d-none");
+    aiResults.classList.add("d-none");
+
+    suggestedPriority = null;
+
+    try {
+
+        const response = await fetch("/api/ai/analyze", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(ticketData)
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                result.error || "AI analysis failed"
+            );
+
+        }
+
+        // Check whether the user edited the form
+        // while the AI request was processing
+
+        if (
+            JSON.stringify(ticketData) !==
+            JSON.stringify(getAnalysisData())
+        ) {
+
+            showAiMessage(
+                "Ticket information changed. Please analyze again.",
+                "warning"
+            );
+
+            return;
+
+        }
+
+        const analysis = result.analysis;
+
+        suggestedPriority = analysis.suggested_priority;
+
+        document.getElementById("aiCategory").textContent =
+            analysis.category;
+
+        document.getElementById("aiPriority").textContent =
+            analysis.suggested_priority;
+
+        document.getElementById("aiReasoning").textContent =
+            analysis.reasoning;
+
+        const recommendationList = document.getElementById(
+            "aiRecommendations"
+        );
+
+        recommendationList.replaceChildren();
+
+        analysis.recommendations.forEach(function (step) {
+
+            const listItem = document.createElement("li");
+
+            listItem.textContent = step;
+
+            recommendationList.appendChild(listItem);
+
+        });
+
+        aiResults.classList.remove("d-none");
+
+        showAiMessage(
+            "AI analysis completed successfully.",
+            "success"
+        );
+
+    } catch (error) {
+
+        showAiMessage(error.message, "danger");
+
+    } finally {
+
+        analyzeButton.disabled = false;
+        submitButton.disabled = false;
+
+        analyzeButton.textContent = "Analyze with AI";
+
+    }
+
+});
+
+
+// Accept the suggested priority
+
+usePriorityButton.addEventListener("click", function () {
+
+    if (suggestedPriority) {
+
+        document.getElementById("priority").value =
+            suggestedPriority;
+
+        showAiMessage(
+            "Suggested priority selected. Review before submitting.",
+            "info"
+        );
+
+    }
+
+});
+
+
+// Clear recommendations when incident information changes
+
+["title", "description", "application_id", "department_id"]
+    .forEach(function (fieldId) {
+
+        document.getElementById(fieldId)
+            .addEventListener("input", function () {
+
+                suggestedPriority = null;
+
+                aiResults.classList.add("d-none");
+                aiMessage.classList.add("d-none");
+
+            });
+
+    });

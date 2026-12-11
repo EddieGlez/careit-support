@@ -6,13 +6,19 @@ import mysql.connector
 from database import connect_database
 from analytics import get_dashboard_stats
 
+from ai_service import analyze_ticket
+from openai import OpenAIError
+
 from ticket_service import (
     get_all_tickets,
     get_ticket_by_id,
     create_ticket,
     update_ticket,
-    delete_ticket
+    delete_ticket,
+    save_ai_analysis
 )
+
+
 
 app = Flask(__name__)
 
@@ -381,6 +387,225 @@ def ticket_details_page(ticket_id):
         )
 
         return "Unable to load ticket details", 500
+
+
+@app.route(
+    "/api/tickets/<int:ticket_id>/analyze",
+    methods=["POST"]
+)
+def analyze_ticket_endpoint(ticket_id):
+
+    try:
+
+        # Retrieve the existing ticket
+
+        ticket = get_ticket_by_id(ticket_id)
+
+        if ticket is None:
+
+            return jsonify({
+                "error": "Ticket not found"
+            }), 404
+
+        # Reuse existing AI analysis
+
+        if (
+            ticket["ai_category"]
+            and ticket["ai_suggested_priority"]
+            and ticket["ai_recommendations"]
+        ):
+
+            return jsonify({
+                "message": "Existing AI analysis retrieved",
+                "ticket_id": ticket_id,
+                "cached": True,
+                "category": ticket["ai_category"],
+                "suggested_priority":
+                    ticket["ai_suggested_priority"],
+                "recommendations":
+                    ticket["ai_recommendations"]
+            }), 200
+
+        # Generate a new AI analysis
+
+        analysis = analyze_ticket(
+            title=ticket["title"],
+            description=ticket["description"],
+            application=ticket["application"],
+            department=ticket["department"]
+        )
+
+        # Save AI results in MySQL
+
+        saved = save_ai_analysis(
+            ticket_id,
+            analysis
+        )
+
+        if not saved:
+
+            return jsonify({
+                "error": "Unable to save AI analysis"
+            }), 409
+
+        return jsonify({
+            "message": "AI analysis completed successfully",
+            "ticket_id": ticket_id,
+            "cached": False,
+            "analysis": analysis
+        }), 200
+
+    except OpenAIError as error:
+
+        app.logger.warning(
+            "AI service failed: %s",
+            type(error).__name__
+        )
+
+        return jsonify({
+            "error": (
+                "AI service is currently unavailable. "
+                "Please check your API configuration."
+            )
+        }), 503
+
+    except mysql.connector.Error:
+
+        app.logger.exception(
+            "Database error during AI analysis"
+        )
+
+        return jsonify({
+            "error": "Unable to process AI analysis"
+        }), 500
+
+    except Exception as error:
+
+        app.logger.warning(
+            "AI analysis failed: %s",
+            type(error).__name__
+        )
+
+        return jsonify({
+            "error": "Unable to generate AI recommendations"
+        }), 500
+
+@app.route("/api/ai/analyze", methods=["POST"])
+def analyze_new_ticket():
+
+    try:
+
+        data = request.get_json(silent=True)
+
+        if not isinstance(data, dict):
+            return jsonify({
+                "error": "JSON data is required"
+            }), 400
+
+        # Validate the title and description
+
+        for field in ["title", "description"]:
+
+            value = data.get(field)
+
+            if not isinstance(value, str) or not value.strip():
+                return jsonify({
+                    "error": f"{field} is required"
+                }), 400
+
+            data[field] = value.strip()
+
+        # Limit input length to control API usage
+
+        if len(data["title"]) > 200:
+            return jsonify({
+                "error": "Title cannot exceed 200 characters"
+            }), 400
+
+        if len(data["description"]) > 3000:
+            return jsonify({
+                "error": "Description cannot exceed 3000 characters"
+            }), 400
+
+        # Validate application and department IDs
+
+        for field in ["application_id", "department_id"]:
+
+            if type(data.get(field)) is not int or data[field] <= 0:
+                return jsonify({
+                    "error": f"Invalid {field}"
+                }), 400
+
+        reference_data = get_reference_data()
+
+        application = next(
+            (
+                item["name"]
+                for item in reference_data["applications"]
+                if item["application_id"] == data["application_id"]
+            ),
+            None
+        )
+
+        department = next(
+            (
+                item["name"]
+                for item in reference_data["departments"]
+                if item["department_id"] == data["department_id"]
+            ),
+            None
+        )
+
+        if not application or not department:
+            return jsonify({
+                "error": "Invalid application or department"
+            }), 400
+
+        # Generate AI recommendations
+
+        analysis = analyze_ticket(
+            title=data["title"],
+            description=data["description"],
+            application=application,
+            department=department
+        )
+
+        return jsonify({
+            "message": "AI analysis completed",
+            "analysis": analysis
+        }), 200
+
+    except OpenAIError as error:
+
+        app.logger.warning(
+            "AI preview failed: %s",
+            type(error).__name__
+        )
+
+        return jsonify({
+            "error": "AI service is currently unavailable"
+        }), 503
+
+    except mysql.connector.Error:
+
+        app.logger.exception(
+            "Unable to retrieve reference data"
+        )
+
+        return jsonify({
+            "error": "Database service unavailable"
+        }), 500
+
+    except Exception as error:
+
+        app.logger.warning(
+            "AI preview failed: %s",
+            type(error).__name__
+        )
+
+        return jsonify({
+            "error": "Unable to analyze ticket"
+        }), 500
 
 
 if __name__ == "__main__":

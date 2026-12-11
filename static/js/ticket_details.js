@@ -202,3 +202,123 @@ deleteButton.addEventListener("click", async function () {
     }
 
 });
+
+
+// ==============================
+// AI TICKET ANALYSIS
+// ==============================
+
+const analyzeButton = document.getElementById(
+    "analyzeButton"
+);
+
+const aiMessage = document.getElementById(
+    "aiMessage"
+);
+
+
+analyzeButton.addEventListener("click", async function () {
+
+    const originalContent = analyzeButton.innerHTML;
+
+    analyzeButton.disabled = true;
+
+    analyzeButton.textContent = "Analyzing ticket...";
+
+    aiMessage.classList.add("d-none");
+
+    let analysisCompleted = false;
+
+    try {
+
+        const response = await fetch(
+            `/api/tickets/${ticketId}/analyze`,
+            {
+                method: "POST"
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                result.error || "AI analysis failed"
+            );
+
+        }
+
+        analysisCompleted = true;
+
+        aiMessage.textContent = result.cached
+            ? "Saved AI analysis retrieved."
+            : "AI analysis completed successfully!";
+
+        aiMessage.className = "alert alert-success mt-3";
+
+        setTimeout(function () {
+
+            window.location.reload();
+
+        }, 1000);
+
+    } catch (error) {
+
+        aiMessage.textContent = error.message;
+
+        aiMessage.className = "alert alert-danger mt-3";
+
+    } finally {
+
+        if (!analysisCompleted) {
+
+            analyzeButton.disabled = false;
+
+            analyzeButton.innerHTML = originalContent;
+
+        }
+
+    }
+
+});
+
+
+
+// ==============================
+// ACCEPT AI-SUGGESTED PRIORITY
+// ==============================
+
+const acceptPriorityButton = document.getElementById(
+    "acceptPriorityButton"
+);
+
+if (acceptPriorityButton) {
+
+    acceptPriorityButton.addEventListener("click", function () {
+
+        const suggestedPriority =
+            acceptPriorityButton.dataset.priority;
+
+        const priorityField = document.getElementById(
+            "priority"
+        );
+
+        priorityField.value = suggestedPriority;
+
+        showMessage(
+            "AI priority selected. Click Save Changes to confirm.",
+            "info"
+        );
+
+        priorityField.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+
+        priorityField.focus({
+            preventScroll: true
+        });
+
+    });
+
+}

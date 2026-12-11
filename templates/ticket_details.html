@@ -144,9 +144,7 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
                 Issue Description
             </p>
 
-            <div class="issue-description">
-                {{ ticket.description }}
-            </div>
+            <div class="issue-description">{{ ticket.description }}</div>
 
         </div>
 
@@ -173,13 +171,25 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
 
                 <p>{{ ticket.ai_suggested_priority }}</p>
 
+
+                <button type="button"
+                        id="acceptPriorityButton"
+                        data-priority="{{ ticket.ai_suggested_priority }}"
+                        class="btn btn-sm btn-outline-primary mb-3">
+
+                    <i class="bi bi-check-circle"></i>
+                    Use Suggested Priority
+
+                </button>
+
+
                 <p class="detail-label">
                     Troubleshooting Recommendations
                 </p>
 
-                <div class="issue-description">
-                    {{ ticket.ai_recommendations or '' }}
-                </div>
+                
+            <div class="issue-description">{{ ticket.ai_recommendations or '' }}</div>
+
 
             {% else %}
 
@@ -189,19 +199,34 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
 
             {% endif %}
 
+        
             <button type="button"
                     id="analyzeButton"
-                    class="btn btn-outline-primary"
-                    disabled>
+                    class="btn btn-outline-primary w-100">
 
                 <i class="bi bi-stars"></i>
-                Analyze with AI
+
+                {% if ticket.ai_category %}
+                    View Saved AI Analysis
+                {% else %}
+                    Analyze with AI
+                {% endif %}
 
             </button>
 
+            <div id="aiMessage"
+                class="alert d-none mt-3"
+                role="alert"
+                aria-live="polite">
+            </div>
+
             <small class="d-block mt-2 text-secondary">
-                AI integration coming soon.
+
+                AI-generated recommendations require
+                analyst review. Use fictional data only.
+
             </small>
+
 
         </div>
 

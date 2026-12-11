@@ -368,3 +368,43 @@ textarea.form-control {
 #resolution_notes {
     min-height: 150px;
 }
+
+
+/* ==============================
+   AI analysis results
+   ============================== */
+
+#aiResults {
+    border-top: 1px solid #ddd6fe;
+    padding-top: 16px;
+}
+
+#aiResults hr {
+    display: none;
+}
+
+#aiReasoning,
+#aiRecommendations {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #334155;
+    overflow-wrap: anywhere;
+}
+
+#aiRecommendations {
+    padding-left: 22px;
+    margin-bottom: 20px;
+}
+
+#aiRecommendations li {
+    margin-bottom: 8px;
+}
+
+#aiCategory,
+#aiPriority {
+    font-weight: 600;
+}
+
+#aiMessage {
+    font-size: 14px;
+}

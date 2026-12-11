@@ -271,3 +271,66 @@ def delete_ticket(ticket_id):
 
         if connection is not None:
             connection.close()
+
+
+def save_ai_analysis(ticket_id, analysis):
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = connect_database()
+        cursor = connection.cursor()
+
+        recommendations = "\n".join(
+            f"{index}. {step}"
+            for index, step in enumerate(
+                analysis["recommendations"], start=1
+            )
+        )
+
+        formatted_analysis = (
+            f"Priority reasoning:\n"
+            f"{analysis['reasoning']}\n\n"
+            f"Troubleshooting recommendations:\n"
+            f"{recommendations}"
+        )
+
+        query = """
+            UPDATE tickets
+            SET
+                ai_category = %s,
+                ai_suggested_priority = %s,
+                ai_recommendations = %s
+            WHERE ticket_id = %s
+        """
+
+        values = (
+            analysis["category"],
+            analysis["suggested_priority"],
+            formatted_analysis,
+            ticket_id
+        )
+
+        cursor.execute(query, values)
+
+        updated = cursor.rowcount > 0
+
+        connection.commit()
+
+        return updated
+
+    except Exception:
+
+        if connection is not None:
+            connection.rollback()
+
+        raise
+
+    finally:
+
+        if cursor is not None:
+            cursor.close()
+
+        if connection is not None:
+            connection.close()
