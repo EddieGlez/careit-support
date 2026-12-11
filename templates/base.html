@@ -39,51 +39,57 @@
 
             <p class="sidebar-label">WORKSPACE</p>
 
-            <nav class="navigation">
+           
+<nav class="navigation">
 
-                
-        <a href="{{ url_for('home') }}"
-           class="nav-item {% if request.endpoint == 'home' %}active{% endif %}">
+    <a href="{{ url_for('home') }}"
+       class="nav-item {% if request.endpoint == 'home' %}active{% endif %}">
 
-          <i class="bi bi-grid"></i>
-          Dashboard
+        <i class="bi bi-grid"></i>
+        Dashboard
 
-        </a>
+    </a>
 
+    <a href="{{ url_for('tickets_page') }}"
+       class="nav-item {% if request.endpoint in ['tickets_page', 'ticket_details_page'] %}active{% endif %}">
 
-               
-        
-        <a href="{{ url_for('tickets_page') }}"
-        class="nav-item {% if request.endpoint in ['tickets_page', 'ticket_details_page'] %}active{% endif %}">
+        <i class="bi bi-ticket-perforated"></i>
+        Tickets
 
-            <i class="bi bi-ticket-perforated"></i>
-            Tickets
+    </a>
 
-        </a>
+    <a href="{{ url_for('new_ticket_page') }}"
+       class="nav-item {% if request.endpoint == 'new_ticket_page' %}active{% endif %}">
 
+        <i class="bi bi-plus-circle"></i>
+        New Ticket
 
+    </a>
 
-                
-        <a href="{{ url_for('new_ticket_page') }}"
-          class="nav-item {% if request.endpoint == 'new_ticket_page' %}active{% endif %}">
+    <span class="nav-item disabled">
 
-         <i class="bi bi-plus-circle"></i>
-         New Ticket
+        <i class="bi bi-bar-chart"></i>
+        Analytics
 
-        </a>
+    </span>
 
+    <a href="{{ url_for('reports_page') }}"
+       class="nav-item {% if request.endpoint == 'reports_page' %}active{% endif %}">
 
-                <span class="nav-item disabled">
-                    <i class="bi bi-bar-chart"></i>
-                    Analytics
-                </span>
+        <i class="bi bi-file-earmark-bar-graph"></i>
+        Reports
 
-                <span class="nav-item disabled">
-                    <i class="bi bi-stars"></i>
-                    AI Assistant
-                </span>
+    </a>
 
-            </nav>
+    <span class="nav-item disabled">
+
+        <i class="bi bi-stars"></i>
+        AI Assistant
+
+    </span>
+
+</nav>
+
 
             <div class="sidebar-footer">
                 Healthcare IT Management

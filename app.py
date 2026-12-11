@@ -1,5 +1,11 @@
+from analytics_api import (
+    get_prepared_dataset,
+    ANALYTICS_HANDLERS
+)
+
+from report_service import generate_report_csv
 from reference_service import get_reference_data
-from flask import Flask, jsonify, request, render_template
+from flask import Flask, jsonify, request, render_template, Response
 
 import mysql.connector
 
@@ -606,6 +612,225 @@ def analyze_new_ticket():
         return jsonify({
             "error": "Unable to analyze ticket"
         }), 500
+
+
+@app.route(
+    "/api/analytics/<string:section>",
+    methods=["GET"]
+)
+def analytics_endpoint(section):
+
+    # Validate the requested analytics section
+
+    handler = ANALYTICS_HANDLERS.get(section)
+
+    if handler is None:
+
+        return jsonify({
+            "error": "Analytics section not found"
+        }), 404
+
+    try:
+
+        # Retrieve and prepare the dataset
+
+        df = get_prepared_dataset()
+
+        # Execute the corresponding function
+
+        result = handler(df)
+
+        return jsonify(result), 200
+
+    except mysql.connector.Error:
+
+        app.logger.exception(
+            "Database error during analytics request"
+        )
+
+        return jsonify({
+            "error": "Unable to retrieve analytics data"
+        }), 500
+
+    except Exception:
+
+        app.logger.exception(
+            "Analytics processing failed"
+        )
+
+        return jsonify({
+            "error": "Unable to generate analytics"
+        }), 500
+
+
+@app.route(
+    "/api/reports/<string:report_name>/csv",
+    methods=["GET"]
+)
+def download_csv_report(report_name):
+
+    allowed_reports = {
+
+        "operational_summary",
+
+        "sla_summary",
+
+        "application_performance",
+
+        "department_performance",
+
+        "monthly_trends",
+
+        "overdue_tickets",
+
+        "incident_matrix",
+
+        "priority_distribution"
+
+    }
+
+    # Validate the requested report
+
+    if report_name not in allowed_reports:
+
+        return jsonify({
+            "error": "Report not found"
+        }), 404
+
+    try:
+
+        csv_content = generate_report_csv(
+            report_name
+        )
+
+        filename = f"{report_name}.csv"
+
+        return Response(
+
+            csv_content,
+
+            content_type="text/csv; charset=utf-8",
+
+            headers={
+
+                "Content-Disposition":
+                    f'attachment; filename="{filename}"',
+
+                "Cache-Control":
+                    "no-store",
+
+                "X-Content-Type-Options":
+                    "nosniff"
+
+            }
+
+        )
+
+    except mysql.connector.Error:
+
+        app.logger.exception(
+            "Database error during CSV export"
+        )
+
+        return jsonify({
+            "error": "Unable to retrieve report data"
+        }), 500
+
+    except Exception:
+
+        app.logger.exception(
+            "CSV report generation failed"
+        )
+
+        return jsonify({
+            "error": "Unable to generate CSV report"
+        }), 500
+
+
+@app.route("/reports")
+def reports_page():
+
+    reports = [
+
+        {
+            "name": "operational_summary",
+            "title": "Operational Summary",
+            "description": (
+                "Overall ticket volume, resolution "
+                "rates, average resolution time "
+                "and AI adoption statistics."
+            )
+        },
+
+        {
+            "name": "sla_summary",
+            "title": "SLA Compliance",
+            "description": (
+                "Service level compliance, breached "
+                "targets and overdue incidents."
+            )
+        },
+
+        {
+            "name": "application_performance",
+            "title": "Application Performance",
+            "description": (
+                "Incident volume, resolution time "
+                "and SLA performance by application."
+            )
+        },
+
+        {
+            "name": "department_performance",
+            "title": "Department Performance",
+            "description": (
+                "Operational performance and "
+                "incident statistics by department."
+            )
+        },
+
+        {
+            "name": "monthly_trends",
+            "title": "Monthly Trends",
+            "description": (
+                "Historical ticket activity, "
+                "resolution trends and estimated backlog."
+            )
+        },
+
+        {
+            "name": "overdue_tickets",
+            "title": "Overdue Tickets",
+            "description": (
+                "Unresolved incidents that have "
+                "exceeded their SLA resolution targets."
+            )
+        },
+
+        {
+            "name": "incident_matrix",
+            "title": "Incident Matrix",
+            "description": (
+                "Cross-tabulated incidents by "
+                "application and department."
+            )
+        },
+
+        {
+            "name": "priority_distribution",
+            "title": "Priority Distribution",
+            "description": (
+                "Breakdown of incidents by "
+                "assigned priority level."
+            )
+        }
+
+    ]
+
+    return render_template(
+        "reports.html",
+        reports=reports
+    )
 
 
 if __name__ == "__main__":

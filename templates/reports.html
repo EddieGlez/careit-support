@@ -1,0 +1,92 @@
+
+{% extends "base.html" %}
+
+{% block title %}Reports | CareIT Support{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+
+    <h2>Reports &amp; Exports</h2>
+
+    <p class="text-secondary">
+        Download operational analytics and incident
+        performance reports for further analysis.
+    </p>
+
+</div>
+
+<div class="row g-4">
+
+    {% for report in reports %}
+
+    <div class="col-md-6 col-xl-4">
+
+        <div class="card report-card h-100">
+
+            <div class="card-body d-flex flex-column">
+
+                <div class="report-icon mb-3">
+
+                    <i class="bi bi-file-earmark-spreadsheet"></i>
+
+                </div>
+
+                <h5 class="card-title">
+
+                    {{ report.title }}
+
+                </h5>
+
+                <p class="text-secondary flex-grow-1">
+
+                    {{ report.description }}
+
+                </p>
+
+                <div class="mt-3">
+
+                    <span class="badge bg-light text-dark mb-3">
+
+                        CSV Format
+
+                    </span>
+
+                    <a href="{{ url_for(
+                        'download_csv_report',
+                        report_name=report.name
+                    ) }}"
+
+                       class="btn btn-outline-primary w-100">
+
+                        <i class="bi bi-download"></i>
+
+                        Download CSV
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+<div class="alert alert-light border mt-4">
+
+    <i class="bi bi-info-circle me-2"></i>
+
+    Reports are generated using the latest
+    available ticket data.
+
+    All records in this demonstration application
+    are intended to be fictional.
+
+</div>
+
+{% endblock %}
