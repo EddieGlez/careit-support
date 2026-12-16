@@ -135,6 +135,85 @@ def prepare_ticket_data(df):
     return df
 
 
+def filter_ticket_data(
+    df,
+    date_range="all",
+    application=None,
+    department=None,
+    priority=None,
+    status=None
+):
+
+    df = df.copy()
+
+    # Define the current reporting time
+    now = pd.Timestamp.now()
+
+    # Filter by reporting period
+    if date_range in ["30", "90", "180"]:
+
+        start_date = now - pd.Timedelta(
+            days=int(date_range)
+        )
+
+        df = df[
+            df["created_at"].ge(start_date)
+            & df["created_at"].le(now)
+        ]
+
+    elif date_range == "year":
+
+        start_date = pd.Timestamp(
+            year=now.year,
+            month=1,
+            day=1
+        )
+
+        df = df[
+            df["created_at"].ge(start_date)
+            & df["created_at"].le(now)
+        ]
+
+    elif date_range != "all":
+
+        raise ValueError("Invalid date range")
+
+
+    # Filter by application
+    if application:
+
+        df = df[
+            df["application"] == application
+        ]
+
+
+    # Filter by department
+    if department:
+
+        df = df[
+            df["department"] == department
+        ]
+
+
+    # Filter by priority
+    if priority:
+
+        df = df[
+            df["priority"] == priority
+        ]
+
+
+    # Filter by status
+    if status:
+
+        df = df[
+            df["status"] == status
+        ]
+
+
+    return df.reset_index(drop=True)
+
+
 def calculate_performance_metrics(df):
 
     total_tickets = len(df)
@@ -547,7 +626,19 @@ def print_group_report(performance, group_column):
     )
 
 
+
 def analyze_application_department_matrix(df):
+
+    # Handle filters with no matching tickets
+    if df.empty:
+
+        empty_matrix = pd.DataFrame(
+            columns=["Total"]
+        )
+
+        empty_matrix.index.name = "department"
+
+        return empty_matrix
 
     matrix = pd.crosstab(
 

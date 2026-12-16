@@ -1,0 +1,895 @@
+
+{% extends "base.html" %}
+
+{% block title %}Analytics | CareIT Support{% endblock %}
+
+{% block content %}
+
+<!-- Page heading -->
+
+<div class="d-flex flex-wrap justify-content-between
+            align-items-center gap-3 mb-4">
+
+    <div>
+
+        <h2>Operational Analytics</h2>
+
+        <p class="text-secondary mb-0">
+            Monitor incident trends, SLA compliance
+            and IT service performance.
+        </p>
+
+    </div>
+
+    <div class="d-flex gap-2">
+
+        <a href="{{ url_for('reports_page') }}"
+           class="btn btn-outline-primary">
+
+            <i class="bi bi-download"></i>
+            Export Reports
+
+        </a>
+
+        <button id="refreshAnalyticsButton"
+                class="btn btn-primary">
+
+            <i class="bi bi-arrow-clockwise"></i>
+            Refresh
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- Global analytics filters -->
+
+<div class="card analytics-card mb-4">
+
+    <div class="card-body">
+
+        <h5 class="analytics-card-title">
+
+            <i class="bi bi-funnel me-2"></i>
+            Dashboard Filters
+
+        </h5>
+
+        <form id="analyticsFilterForm">
+
+            <div class="row g-3">
+
+                <!-- Date range -->
+
+                <div class="col-md-6 col-xl">
+
+                    <label for="analyticsDateRange"
+                           class="form-label small">
+
+                        Reporting Period
+
+                    </label>
+
+                    <select id="analyticsDateRange"
+                            class="form-select">
+
+                        <option value="all">All Time</option>
+                        <option value="30">Last 30 Days</option>
+                        <option value="90">Last 90 Days</option>
+                        <option value="180">Last 180 Days</option>
+                        <option value="year">This Year</option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Application -->
+
+                <div class="col-md-6 col-xl">
+
+                    <label for="analyticsApplication"
+                           class="form-label small">
+
+                        Application
+
+                    </label>
+
+                    <select id="analyticsApplication"
+                            class="form-select">
+
+                        <option value="">
+                            All Applications
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Department -->
+
+                <div class="col-md-6 col-xl">
+
+                    <label for="analyticsDepartment"
+                           class="form-label small">
+
+                        Department
+
+                    </label>
+
+                    <select id="analyticsDepartment"
+                            class="form-select">
+
+                        <option value="">
+                            All Departments
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Priority -->
+
+                <div class="col-md-6 col-xl">
+
+                    <label for="analyticsPriority"
+                           class="form-label small">
+
+                        Priority
+
+                    </label>
+
+                    <select id="analyticsPriority"
+                            class="form-select">
+
+                        <option value="">
+                            All Priorities
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Status -->
+
+                <div class="col-md-6 col-xl">
+
+                    <label for="analyticsStatus"
+                           class="form-label small">
+
+                        Status
+
+                    </label>
+
+                    <select id="analyticsStatus"
+                            class="form-select">
+
+                        <option value="">
+                            All Statuses
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <!-- Filter actions -->
+
+            <div class="d-flex flex-wrap gap-2 mt-3">
+
+                <button type="submit"
+                        id="applyAnalyticsFilters"
+                        class="btn btn-primary">
+
+                    <i class="bi bi-funnel"></i>
+                    Apply Filters
+
+                </button>
+
+                <button type="button"
+                        id="resetAnalyticsFilters"
+                        class="btn btn-outline-secondary">
+
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    Reset Filters
+
+                </button>
+
+            </div>
+
+        </form>
+
+
+        <!-- Active filter summary -->
+
+        <div id="activeAnalyticsFilters"
+             class="active-analytics-filters mt-3"
+             aria-live="polite">
+
+            Showing all tickets.
+
+        </div>
+
+        <p class="text-secondary small mt-2 mb-0">
+
+            Date filters are based on ticket creation dates.
+            Report downloads remain unfiltered.
+
+        </p>
+
+    </div>
+
+</div>
+
+
+<!-- No matching tickets notification -->
+
+<div id="analyticsEmpty"
+     class="alert alert-info d-none"
+     role="status">
+
+    <i class="bi bi-info-circle me-2"></i>
+
+    No tickets match the selected dashboard filters.
+    Try changing or resetting your filters.
+
+</div>
+
+
+<!-- Loading indicator -->
+
+<div id="analyticsLoading"
+     class="text-center py-5"
+     role="status">
+
+    <div class="spinner-border text-primary"></div>
+
+    <p class="text-secondary mt-3">
+        Loading analytics...
+    </p>
+
+</div>
+
+
+<!-- Error message -->
+
+<div id="analyticsError"
+     class="alert alert-danger d-none"
+     role="alert">
+</div>
+
+
+<!-- Main analytics content -->
+
+<div id="analyticsContent" class="d-none">
+
+    <!-- KPI cards -->
+
+    <div id="analyticsKpis"
+         class="row g-3 mb-4">
+    </div>
+
+
+    <!-- Monthly ticket activity -->
+
+    <div class="card analytics-card mb-4">
+
+        <div class="card-body">
+
+            <h5 class="analytics-card-title">
+                Monthly Ticket Activity
+            </h5>
+
+            <p class="text-secondary small">
+                Compare incoming and completed incidents.
+            </p>
+
+            <div class="chart-container">
+
+                <canvas id="monthlyTicketsChart"
+                        role="img"
+                        aria-label="Monthly created and resolved tickets">
+                </canvas>
+
+            </div>
+
+            <p class="text-secondary small mt-3 mb-0">
+                The current month may contain incomplete data.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- SLA and priority charts -->
+
+    <div class="row g-4 mb-4">
+
+        <div class="col-lg-6">
+
+            <div class="card analytics-card h-100">
+
+                <div class="card-body">
+
+                    <h5 class="analytics-card-title">
+                        SLA Distribution
+                    </h5>
+
+                    <div class="chart-container">
+
+                        <canvas id="slaChart"
+                                role="img"
+                                aria-label="SLA status distribution">
+                        </canvas>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-lg-6">
+
+            <div class="card analytics-card h-100">
+
+                <div class="card-body">
+
+                    <h5 class="analytics-card-title">
+                        Priority Distribution
+                    </h5>
+
+                    <div class="chart-container">
+
+                        <canvas id="priorityChart"
+                                role="img"
+                                aria-label="Ticket counts by priority">
+                        </canvas>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Application incidents -->
+
+    <div class="card analytics-card mb-4">
+
+        <div class="card-body">
+
+            <h5 class="analytics-card-title">
+                Incidents by Application
+            </h5>
+
+            <div class="chart-container">
+
+                <canvas id="applicationChart"
+                        role="img"
+                        aria-label="Incident volume by application">
+                </canvas>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Monthly performance -->
+
+    <div class="row g-4 mb-4">
+
+        <div class="col-lg-6">
+
+            <div class="card analytics-card h-100">
+
+                <div class="card-body">
+
+                    <h5 class="analytics-card-title">
+                        Monthly SLA Compliance
+                    </h5>
+
+                    <div class="chart-container">
+
+                        <canvas id="monthlySlaChart"
+                                role="img"
+                                aria-label="Monthly SLA compliance percentage">
+                        </canvas>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-lg-6">
+
+            <div class="card analytics-card h-100">
+
+                <div class="card-body">
+
+                    <h5 class="analytics-card-title">
+                        Average Resolution Time
+                    </h5>
+
+                    <div class="chart-container">
+
+                        <canvas id="resolutionTimeChart"
+                                role="img"
+                                aria-label="Average monthly resolution hours">
+                        </canvas>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Backlog chart -->
+
+    <div class="card analytics-card mb-4">
+
+        <div class="card-body">
+
+            <h5 class="analytics-card-title">
+                Estimated Backlog
+            </h5>
+
+            <p class="text-secondary small">
+                Historical cumulative incident balance.
+            </p>
+
+            <div class="chart-container">
+
+                <canvas id="backlogChart"
+                        role="img"
+                        aria-label="Estimated historical ticket backlog">
+                </canvas>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+<!-- Application performance table -->
+
+<div class="card analytics-card mb-4">
+
+    <div class="card-body">
+
+        <h5 class="analytics-card-title">
+            Application Performance
+        </h5>
+
+        <p class="text-secondary small">
+            Click a column heading to sort the results.
+        </p>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover analytics-table"
+                   id="applicationPerformanceTable">
+
+                <thead>
+                    <tr>
+                        <th data-sort="application">Application</th>
+                        <th data-sort="total_tickets">Total</th>
+                        <th data-sort="completed_tickets">Done</th>
+                        <th data-sort="unresolved_tickets">Open</th>
+                        <th data-sort="critical_tickets">Critical</th>
+                        <th data-sort="overdue_tickets">Overdue</th>
+                        <th data-sort="average_resolution_hours">MTTR</th>
+                        <th data-sort="resolution_rate">Resolved %</th>
+                        <th data-sort="sla_compliance_rate">SLA %</th>
+                    </tr>
+                </thead>
+
+                <tbody></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Department performance table -->
+
+<div class="card analytics-card mb-4">
+
+    <div class="card-body">
+
+        <h5 class="analytics-card-title">
+            Department Performance
+        </h5>
+
+        <p class="text-secondary small">
+            Compare IT incident activity across departments.
+        </p>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover analytics-table"
+                   id="departmentPerformanceTable">
+
+                <thead>
+                    <tr>
+                        <th data-sort="department">Department</th>
+                        <th data-sort="total_tickets">Total</th>
+                        <th data-sort="completed_tickets">Done</th>
+                        <th data-sort="unresolved_tickets">Open</th>
+                        <th data-sort="critical_tickets">Critical</th>
+                        <th data-sort="overdue_tickets">Overdue</th>
+                        <th data-sort="average_resolution_hours">MTTR</th>
+                        <th data-sort="resolution_rate">Resolved %</th>
+                        <th data-sort="sla_compliance_rate">SLA %</th>
+                    </tr>
+                </thead>
+
+                <tbody></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<p class="text-secondary small">
+    MTTR = Mean Time to Resolve.
+    Open includes Open and In Progress tickets.
+</p>
+
+
+<!-- Overdue incident queue -->
+
+<div class="card analytics-card mb-4">
+
+    <div class="card-body">
+
+        <h5 class="analytics-card-title">
+            Overdue Incident Queue
+        </h5>
+
+        <p class="text-secondary small">
+            Identify unresolved incidents that have
+            exceeded their SLA targets.
+        </p>
+
+
+        <!-- Queue filters -->
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-lg-4">
+
+                <label for="overdueSearch"
+                       class="form-label small">
+                    Search Tickets
+                </label>
+
+                <input type="search"
+                       id="overdueSearch"
+                       class="form-control"
+                       placeholder="ID, title, application...">
+
+            </div>
+
+            <div class="col-sm-6 col-lg-2">
+
+                <label for="overduePriority"
+                       class="form-label small">
+                    Priority
+                </label>
+
+                <select id="overduePriority"
+                        class="form-select">
+
+                    <option value="">All</option>
+                    <option value="Critical">Critical</option>
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+
+                </select>
+
+            </div>
+
+            <div class="col-sm-6 col-lg-2">
+
+                <label for="overdueStatus"
+                       class="form-label small">
+                    Status
+                </label>
+
+                <select id="overdueStatus"
+                        class="form-select">
+
+                    <option value="">All</option>
+                    <option value="Open">Open</option>
+                    <option value="In Progress">In Progress</option>
+
+                </select>
+
+            </div>
+
+            <div class="col-sm-6 col-lg-2">
+
+                <label for="overdueSort"
+                       class="form-label small">
+                    Sort By
+                </label>
+
+                <select id="overdueSort"
+                        class="form-select">
+
+                    <option value="priority">
+                        Priority First
+                    </option>
+
+                    <option value="hours">
+                        Most Overdue
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="col-sm-6 col-lg-2 d-flex align-items-end">
+
+                <button id="resetOverdueFilters"
+                        class="btn btn-outline-secondary w-100">
+
+                    Reset
+
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- Result count -->
+
+        <p id="overdueCount"
+           class="text-secondary small"
+           aria-live="polite">
+        </p>
+
+
+        <!-- Results table -->
+
+        <div class="table-responsive overdue-table-container">
+
+            <table class="table table-hover analytics-table"
+                   id="overdueTicketsTable">
+
+                <thead>
+
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Application</th>
+                        <th>Department</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>SLA Target</th>
+                        <th>Hours Overdue</th>
+                        <th>Action</th>
+                    </tr>
+
+                </thead>
+
+                <tbody></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Application-department heatmap -->
+
+<div class="card analytics-card mb-4">
+
+    <div class="card-body">
+
+        <h5 class="analytics-card-title">
+            Application-Department Heatmap
+        </h5>
+
+        <p class="text-secondary small">
+            Identify concentrations of incidents
+            across applications and departments.
+        </p>
+
+        <div id="heatmapContainer"
+             class="table-responsive">
+        </div>
+
+        <div class="heatmap-legend">
+
+            <span>Low</span>
+
+            <div class="heatmap-gradient"></div>
+
+            <span>High</span>
+
+        </div>
+
+        <p id="heatmapDetails"
+           class="text-secondary small mt-3 mb-0"
+           aria-live="polite">
+
+            Select a cell to inspect its incident count.
+
+        </p>
+
+    </div>
+
+</div>
+
+
+
+<!-- AI Operational Insights -->
+
+<div class="card ai-insights-card mb-4">
+
+    <div class="card-body">
+
+        <div class="d-flex flex-wrap
+                    justify-content-between
+                    align-items-center gap-3 mb-3">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <div class="ai-insights-icon">
+
+                    <i class="bi bi-stars"></i>
+
+                </div>
+
+                <div>
+
+                    <h5 class="ai-insights-title mb-1">
+
+                        AI Operational Insights
+
+                    </h5>
+
+                    <p class="text-secondary small mb-0">
+
+                        Intelligent IT performance analysis
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <button type="button"
+                    id="generateInsightsButton"
+                    class="btn btn-ai-insights"
+                    disabled>
+
+                <i class="bi bi-stars"></i>
+
+                Generate Insights
+
+            </button>
+
+        </div>
+
+        <p class="text-secondary small">
+
+            Generate recommendations using the latest
+            analytical data and currently applied
+            dashboard filters.
+
+        </p>
+
+
+        <!-- Loading indicator -->
+
+        <div id="insightsLoading"
+             class="text-center py-4 d-none"
+             role="status">
+
+            <div class="spinner-border ai-spinner"></div>
+
+            <p class="text-secondary small mt-3 mb-0">
+
+                Analyzing operational performance...
+
+            </p>
+
+        </div>
+
+
+        <!-- Error message -->
+
+        <div id="insightsError"
+             class="alert alert-danger d-none"
+             role="alert">
+
+        </div>
+
+
+        <!-- AI results -->
+
+        <div id="insightsResults"
+             class="d-none"
+             aria-live="polite">
+
+        </div>
+
+
+        <!-- Disclaimer -->
+
+        <div class="ai-insights-disclaimer mt-3">
+
+            <i class="bi bi-info-circle me-1"></i>
+
+            AI-generated recommendations may contain
+            errors and require human review.
+            Each generation may incur API charges.
+
+        </div>
+
+    </div>
+
+</div>
+
+
+    <!-- Last update -->
+
+    <p id="analyticsLastUpdated"
+       class="text-secondary small text-end">
+    </p>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js">
+</script>
+
+<script src="{{ url_for('static', filename='js/analytics.js') }}">
+</script>
+
+{% endblock %}

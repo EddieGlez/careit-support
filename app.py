@@ -1,5 +1,20 @@
+from threading import Lock
+
+from ai_insights_service import (
+    generate_operational_insights
+)
+
+from analytics_api import get_dashboard_analytics
+
+from openai import (
+    APIError,
+    APITimeoutError,
+    RateLimitError
+)
+
 from analytics_api import (
     get_prepared_dataset,
+    get_filter_options,
     ANALYTICS_HANDLERS
 )
 
@@ -28,7 +43,8 @@ from ticket_service import (
 
 app = Flask(__name__)
 
-
+# Prevent simultaneous operational AI requests
+operational_insights_lock = Lock()
 
 @app.route("/")
 def home():
@@ -614,10 +630,138 @@ def analyze_new_ticket():
         }), 500
 
 
+
+def get_analytics_filters():
+
+    filters = {
+
+        "date_range": request.args.get(
+            "date_range", "all"
+        ).strip(),
+
+        "application": request.args.get(
+            "application", ""
+        ).strip(),
+
+        "department": request.args.get(
+            "department", ""
+        ).strip(),
+
+        "priority": request.args.get(
+            "priority", ""
+        ).strip(),
+
+        "status": request.args.get(
+            "status", ""
+        ).strip()
+
+    }
+
+    # Validate date range
+    allowed_ranges = {
+        "all", "30", "90", "180", "year"
+    }
+
+    if filters["date_range"] not in allowed_ranges:
+
+        raise ValueError("Invalid date range")
+
+
+    # Validate priority
+    allowed_priorities = {
+        "", "Critical", "High", "Medium", "Low"
+    }
+
+    if filters["priority"] not in allowed_priorities:
+
+        raise ValueError("Invalid priority")
+
+
+    # Validate ticket status
+    allowed_statuses = {
+        "", "Open", "In Progress", "Resolved", "Closed"
+    }
+
+    if filters["status"] not in allowed_statuses:
+
+        raise ValueError("Invalid status")
+
+
+    # Restrict excessive input lengths
+    for field in ["application", "department"]:
+
+        if len(filters[field]) > 255:
+
+            raise ValueError(
+                f"Invalid {field} filter"
+            )
+
+    return filters
+
+
+
 @app.route(
     "/api/analytics/<string:section>",
     methods=["GET"]
 )
+def analytics_endpoint(section):
+
+    handler = ANALYTICS_HANDLERS.get(section)
+
+    if handler is None:
+
+        return jsonify({
+            "error": "Analytics section not found"
+        }), 404
+
+
+    # Validate filter parameters
+
+    try:
+
+        filters = get_analytics_filters()
+
+    except ValueError as error:
+
+        return jsonify({
+            "error": str(error)
+        }), 400
+
+
+    # Generate the filtered analytics
+
+    try:
+
+        df = get_prepared_dataset(filters)
+
+        result = handler(df)
+
+        response = jsonify(result)
+
+        response.headers["Cache-Control"] = "no-store"
+
+        return response, 200
+
+    except mysql.connector.Error:
+
+        app.logger.exception(
+            "Database error during analytics request"
+        )
+
+        return jsonify({
+            "error": "Unable to retrieve analytics data"
+        }), 500
+
+    except Exception:
+
+        app.logger.exception(
+            "Analytics processing failed"
+        )
+
+        return jsonify({
+            "error": "Unable to generate analytics"
+        }), 500
+
 def analytics_endpoint(section):
 
     # Validate the requested analytics section
@@ -661,6 +805,31 @@ def analytics_endpoint(section):
         return jsonify({
             "error": "Unable to generate analytics"
         }), 500
+
+
+@app.route("/api/analytics/filters", methods=["GET"])
+def analytics_filter_options():
+
+    try:
+
+        options = get_filter_options()
+
+        response = jsonify(options)
+
+        response.headers["Cache-Control"] = "no-store"
+
+        return response, 200
+
+    except Exception:
+
+        app.logger.exception(
+            "Unable to retrieve analytics filter options"
+        )
+
+        return jsonify({
+            "error": "Unable to retrieve filter options"
+        }), 500
+
 
 
 @app.route(
@@ -831,6 +1000,185 @@ def reports_page():
         "reports.html",
         reports=reports
     )
+
+@app.route("/analytics")
+def analytics_page():
+
+    return render_template("analytics.html")
+
+
+# ==============================
+# AI OPERATIONAL INSIGHTS
+# ==============================
+
+@app.route(
+    "/api/analytics/insights",
+    methods=["POST"]
+)
+def operational_insights_endpoint():
+
+    # Validate dashboard filters
+
+    try:
+
+        filters = get_analytics_filters()
+
+    except ValueError as error:
+
+        return jsonify({
+
+            "error": str(error)
+
+        }), 400
+
+
+    # Prevent overlapping AI requests
+
+    if not operational_insights_lock.acquire(
+        blocking=False
+    ):
+
+        return jsonify({
+
+            "error": (
+
+                "Operational insights are already "
+
+                "being generated. Try again shortly."
+
+            )
+
+        }), 409
+
+
+    try:
+
+        # Retrieve filtered analytics
+
+        df = get_prepared_dataset(filters)
+
+
+        # Do not call OpenAI for empty results
+
+        if df.empty:
+
+            return jsonify({
+
+                "error": (
+
+                    "No tickets match the selected "
+
+                    "dashboard filters."
+
+                )
+
+            }), 400
+
+
+        # Calculate analytical statistics
+
+        dashboard_data = get_dashboard_analytics(
+            df
+        )
+
+
+        # Generate structured AI insights
+
+        result = generate_operational_insights(
+
+            dashboard_data,
+
+            filters
+
+        )
+
+
+        # Include analytical context in response
+
+        response = jsonify({
+
+            "insights": result["insights"],
+
+            "model": result["model"],
+
+            "filters": filters,
+
+            "total_tickets": dashboard_data[
+                "summary"
+            ]["total_tickets"]
+
+        })
+
+        response.headers["Cache-Control"] = "no-store"
+
+        return response, 200
+
+
+    except RateLimitError:
+
+        return jsonify({
+
+            "error": (
+
+                "The AI service rate limit or "
+
+                "available quota has been reached."
+
+            )
+
+        }), 429
+
+
+    except APITimeoutError:
+
+        return jsonify({
+
+            "error": (
+
+                "The AI service request timed out."
+
+            )
+
+        }), 504
+
+
+    except APIError:
+
+        app.logger.exception(
+            "OpenAI operational insights request failed"
+        )
+
+        return jsonify({
+
+            "error": (
+
+                "The AI service is currently unavailable."
+
+            )
+
+        }), 502
+
+
+    except Exception:
+
+        app.logger.exception(
+            "Operational insights generation failed"
+        )
+
+        return jsonify({
+
+            "error": (
+
+                "Unable to generate operational insights."
+
+            )
+
+        }), 500
+
+
+    finally:
+
+        operational_insights_lock.release()
 
 
 if __name__ == "__main__":

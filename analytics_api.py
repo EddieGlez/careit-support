@@ -1,9 +1,11 @@
 
+
 import json
 
 from data_analysis import (
     load_ticket_data,
     prepare_ticket_data,
+    filter_ticket_data,
     calculate_performance_metrics,
     calculate_sla_compliance,
     calculate_sla_metrics,
@@ -17,15 +19,64 @@ from data_analysis import (
 
 
 
-def get_prepared_dataset():
 
+def get_prepared_dataset(filters=None):
+
+    # Retrieve records from MySQL
     df = load_ticket_data()
 
+    # Clean and transform the records
     df = prepare_ticket_data(df)
 
+    # Apply optional dashboard filters
+    if filters:
+
+        df = filter_ticket_data(
+            df,
+            **filters
+        )
+
+    # Calculate SLA information
     df = calculate_sla_compliance(df)
 
     return df
+
+
+def get_filter_options():
+
+    df = prepare_ticket_data(
+        load_ticket_data()
+    )
+
+    applications = sorted(
+        df["application"].dropna().unique().tolist()
+    )
+
+    departments = sorted(
+        df["department"].dropna().unique().tolist()
+    )
+
+    return {
+
+        "applications": applications,
+
+        "departments": departments,
+
+        "priorities": [
+            "Critical",
+            "High",
+            "Medium",
+            "Low"
+        ],
+
+        "statuses": [
+            "Open",
+            "In Progress",
+            "Resolved",
+            "Closed"
+        ]
+
+    }
 
 
 def dataframe_to_records(df):
