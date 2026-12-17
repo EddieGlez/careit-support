@@ -46,6 +46,39 @@ app = Flask(__name__)
 # Prevent simultaneous operational AI requests
 operational_insights_lock = Lock()
 
+
+# ==============================
+# APPLICATION VALIDATION RULES
+# ==============================
+
+VALID_PRIORITIES = (
+    "Low",
+    "Medium",
+    "High",
+    "Critical"
+)
+
+VALID_STATUSES = (
+    "Open",
+    "In Progress",
+    "Resolved",
+    "Closed"
+)
+
+COMPLETED_STATUSES = (
+    "Resolved",
+    "Closed"
+)
+
+MAX_TITLE_LENGTH = 200
+
+MAX_DESCRIPTION_LENGTH = 5000
+
+MAX_RESOLUTION_NOTES_LENGTH = 5000
+
+MAX_AI_DESCRIPTION_LENGTH = 3000
+
+
 @app.route("/")
 def home():
 
@@ -192,10 +225,23 @@ def add_ticket():
 
             data[field] = data[field].strip()
 
-        if len(data["title"]) > 200:
+      
+        if len(data["title"]) > MAX_TITLE_LENGTH:
             return jsonify({
-                "error": "Title cannot exceed 200 characters"
+                "error": (
+                    f"Title cannot exceed "
+                    f"{MAX_TITLE_LENGTH} characters"
+                )
             }), 400
+
+        if len(data["description"]) > MAX_DESCRIPTION_LENGTH:
+            return jsonify({
+                "error": (
+                    f"Description cannot exceed "
+                    f"{MAX_DESCRIPTION_LENGTH} characters"
+                )
+            }), 400
+
 
         for field in ["application_id", "department_id"]:
             if type(data[field]) is not int or data[field] <= 0:
@@ -203,16 +249,10 @@ def add_ticket():
                     "error": f"{field} must be a positive integer"
                 }), 400
 
-        valid_priorities = [
-            "Low",
-            "Medium",
-            "High",
-            "Critical"
-        ]
 
         priority = data.get("priority", "Medium")
 
-        if priority not in valid_priorities:
+        if priority not in VALID_PRIORITIES:
             return jsonify({
                 "error": "Invalid priority"
             }), 400
@@ -248,26 +288,12 @@ def edit_ticket(ticket_id):
                 "error": "JSON data is required"
             }), 400
 
-        valid_priorities = [
-            "Low",
-            "Medium",
-            "High",
-            "Critical"
-        ]
-
-        valid_statuses = [
-            "Open",
-            "In Progress",
-            "Resolved",
-            "Closed"
-        ]
-
-        if data.get("priority") not in valid_priorities:
+        if data.get("priority") not in VALID_PRIORITIES:
             return jsonify({
                 "error": "Invalid or missing priority"
             }), 400
 
-        if data.get("status") not in valid_statuses:
+        if data.get("status") not in VALID_STATUSES:
             return jsonify({
                 "error": "Invalid or missing status"
             }), 400
@@ -279,15 +305,22 @@ def edit_ticket(ticket_id):
 
         notes = data["resolution_notes"]
 
-        if notes is not None and not isinstance(notes, str):
+        if not isinstance(notes, str):
             return jsonify({
                 "error": "Resolution notes must be text"
             }), 400
 
-        if isinstance(notes, str):
-            data["resolution_notes"] = notes.strip()
+        data["resolution_notes"] = notes.strip()
 
-        if data["status"] in ["Resolved", "Closed"]:
+        if len(data["resolution_notes"]) > MAX_RESOLUTION_NOTES_LENGTH:
+            return jsonify({
+                "error": (
+                    f"Resolution notes cannot exceed "
+                    f"{MAX_RESOLUTION_NOTES_LENGTH} characters"
+                )
+            }), 400
+
+        if data["status"] in COMPLETED_STATUSES:
             if not data["resolution_notes"]:
                 return jsonify({
                     "error": "Resolution notes are required"
@@ -306,7 +339,6 @@ def edit_ticket(ticket_id):
         }), 200
 
     except mysql.connector.Error:
-
         app.logger.exception("Failed to update ticket")
 
         return jsonify({
@@ -539,14 +571,20 @@ def analyze_new_ticket():
 
         # Limit input length to control API usage
 
-        if len(data["title"]) > 200:
+        if len(data["title"]) > MAX_TITLE_LENGTH:
             return jsonify({
-                "error": "Title cannot exceed 200 characters"
+                "error": (
+                    f"Title cannot exceed "
+                    f"{MAX_TITLE_LENGTH} characters"
+                )
             }), 400
 
-        if len(data["description"]) > 3000:
+        if len(data["description"]) > MAX_AI_DESCRIPTION_LENGTH:
             return jsonify({
-                "error": "Description cannot exceed 3000 characters"
+                "error": (
+                    f"Description cannot exceed "
+                    f"{MAX_AI_DESCRIPTION_LENGTH} characters"
+                )
             }), 400
 
         # Validate application and department IDs
@@ -741,50 +779,6 @@ def analytics_endpoint(section):
         response.headers["Cache-Control"] = "no-store"
 
         return response, 200
-
-    except mysql.connector.Error:
-
-        app.logger.exception(
-            "Database error during analytics request"
-        )
-
-        return jsonify({
-            "error": "Unable to retrieve analytics data"
-        }), 500
-
-    except Exception:
-
-        app.logger.exception(
-            "Analytics processing failed"
-        )
-
-        return jsonify({
-            "error": "Unable to generate analytics"
-        }), 500
-
-def analytics_endpoint(section):
-
-    # Validate the requested analytics section
-
-    handler = ANALYTICS_HANDLERS.get(section)
-
-    if handler is None:
-
-        return jsonify({
-            "error": "Analytics section not found"
-        }), 404
-
-    try:
-
-        # Retrieve and prepare the dataset
-
-        df = get_prepared_dataset()
-
-        # Execute the corresponding function
-
-        result = handler(df)
-
-        return jsonify(result), 200
 
     except mysql.connector.Error:
 

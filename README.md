@@ -1,3 +1,22 @@
+# CareIT Support
+
+![Tests](https://img.shields.io/badge/tests-348%20passed-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-82.77%25-brightgreen)
+![Testing](https://img.shields.io/badge/testing-pytest-blue)
+![Python](https://img.shields.io/badge/Python-3.13-blue)
+
+An AI-assisted healthcare IT incident management and operational analytics portfolio project built with Python, Flask, MySQL, Pandas, and the OpenAI API.
+
+CareIT Support demonstrates the workflow of an IT support application, from incident creation and troubleshooting to resolution tracking, SLA monitoring, reporting, and operational analysis. It uses fictional demonstration data and is intended for local development and learning.
+
+## Incident Management
+
+- Create, view, update, search, filter, and delete incident tickets.
+- Categorize incidents by application and department, and track priority and status.
+- Record resolution notes and maintain resolution timestamps.
+- Generate AI-assisted ticket classifications, suggested priorities, and troubleshooting recommendations on demand.
+- Reuse saved AI analysis for previously analyzed tickets while preserving the actual ticket priority for human decision-making.
+- Validate required fields, data types, allowed values, and input lengths on the server.
 
 ## Interactive Analytics Dashboard
 
@@ -152,32 +171,128 @@ spreadsheet formula injection.
 
 ### Testing and Development
 
-- Pytest
+- pytest
+- pytest-cov
+- Coverage.py
+- Flask Test Client
 - unittest.mock
 - Git
 - GitHub
 - Visual Studio Code
 
 
-## Testing
+## Testing and Quality Assurance
 
-The analytics test suite covers API responses,
-report downloads, dashboard filtering,
-data consistency, error handling and mocked
-AI operational insight generation.
+CareIT Support includes automated tests for application functionality, data integrity, analytical calculations, API behavior, and error handling.
 
-Run the analytics test suite:
+### Verified Test Results
+
+| Metric | Result |
+|---|---:|
+| Passing tests | 348 |
+| Failed tests | 0 |
+| Backend statement coverage | 82.77% |
+| Minimum coverage target | 80% |
+| Covered statements | 778 / 940 |
+| Execution time (local run) | 13.98 seconds |
+
+Verified on December 17, 2026, using Python 3.13.7 and pytest 9.2.0 on macOS. The badges above reflect this local test run, not a live CI status.
+
+### Backend Coverage by Module
+
+| Module | Statement coverage |
+|---|---:|
+| `ai_insights_service.py` | 85.29% |
+| `ai_service.py` | 72.73% |
+| `analytics.py` | 100.00% |
+| `analytics_api.py` | 78.18% |
+| `app.py` | 90.97% |
+| `data_analysis.py` | 71.49% |
+| `database.py` | 100.00% |
+| `reference_service.py` | 100.00% |
+| `report_service.py` | 74.63% |
+| `ticket_service.py` | 85.48% |
+| **Overall** | **82.77%** |
+
+### Testing Scope
+
+- Unit tests and MySQL-backed CRUD integration tests
+- Flask application routes, REST API responses, and dashboard regression tests
+- Required fields, invalid types, input limits, and malformed JSON
+- SQL special-character handling, HTML escaping, and CSV formula injection mitigation
+- Resolution timestamps, SLA boundaries, filtering, and analytical edge cases
+- AI response schema validation, mocked OpenAI responses, caching, and failure handling
+- CSV download headers, report generation, and isolated file exports
+- Simulated database failures and controlled error responses
+
+### Test Environment and Isolation
+
+Install development dependencies from the project root with the virtual environment activated:
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+A running local MySQL server is required for integration tests. Configure the demonstration database using the local `.env` file. Create a separate `careit_support_test` database with the application schema and application/department reference data, and use a dedicated `careit_test_user` account with access restricted to that database.
+
+Use `.env.test.example` as the template for `.env.test` and supply local test database credentials. Do not copy production credentials or commit either local environment file.
+
+CRUD and newer database integration tests use the isolated test database and clean up temporary ticket records. Some older analytics tests still read the development demonstration database; full test isolation remains a planned CI improvement. Relevant AI tests use mocked responses rather than paid API calls. File export tests redirect output to temporary directories.
+
+### Running Tests
+
+Run the complete suite:
+
+```bash
+python -m pytest -v
+```
+
+Run the analytics regression tests only:
 
 ```bash
 python -m pytest tests/test_analytics_api.py tests/test_analytics_filters.py tests/test_ai_insights.py tests/test_dashboard.py -v
 ```
 
-A running local MySQL database with the demonstration
-schema and seed data is required.
+Generate terminal, HTML, and XML coverage reports and enforce the 80% minimum:
 
-AI services are mocked during these automated tests,
-preventing unnecessary external API requests.
+```bash
+python -m pytest \
+  --cov=app \
+  --cov=database \
+  --cov=ticket_service \
+  --cov=data_analysis \
+  --cov=analytics_api \
+  --cov=report_service \
+  --cov=ai_service \
+  --cov=ai_insights_service \
+  --cov=reference_service \
+  --cov=analytics \
+  --cov-report=term-missing \
+  --cov-report=html \
+  --cov-report=xml \
+  --cov-fail-under=80 \
+  --cov-precision=2
+```
 
+Open the HTML report on macOS:
+
+```bash
+open htmlcov/index.html
+```
+
+Generated coverage files and local credentials should remain excluded from version control.
+
+## Development Roadmap
+
+The incident management, AI integration, analytics dashboard, reporting, and automated testing milestones are implemented. The following work remains before public deployment:
+
+- Authentication, secure sessions, and role-based authorization
+- Security hardening and abuse prevention
+- Application logging and performance optimization
+- Continuous integration with GitHub Actions and standardized test isolation
+- Final QA and production deployment
+
+Statement coverage measures executed backend code, not complete behavioral correctness, frontend coverage, or security. This project is not yet production-ready.
 
 ## Project Disclaimer
 
