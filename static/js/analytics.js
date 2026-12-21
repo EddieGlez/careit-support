@@ -49,6 +49,11 @@ const insightsResults =
         "insightsResults"
     );
 
+// The AI controls may be omitted for read-only users.
+const insightsAvailable = Boolean(
+    generateInsightsButton && insightsLoading && insightsError && insightsResults
+);
+
 let insightsRequestInProgress = false;
 
 let analyticsRevision = 0;
@@ -1008,6 +1013,8 @@ function showEmptyTable(tableBody, columnCount, message) {
 
 function renderOperationalInsights(data) {
 
+    if (!insightsAvailable) return;
+
     const insights = data.insights;
 
     insightsResults.replaceChildren();
@@ -1261,7 +1268,11 @@ function renderOperationalInsights(data) {
 
 function updateInsightsButton() {
 
+    if (!generateInsightsButton) return;
+
     generateInsightsButton.disabled =
+
+        !insightsAvailable ||
 
         insightsRequestInProgress ||
 
@@ -1278,15 +1289,12 @@ function resetOperationalInsights() {
 
     analyticsRevision += 1;
 
-    insightsResults.replaceChildren();
+    insightsResults?.replaceChildren();
+    insightsResults?.classList.add("d-none");
+    insightsError?.classList.add("d-none");
+    insightsLoading?.classList.add("d-none");
 
-    insightsResults.classList.add("d-none");
-
-    insightsError.classList.add("d-none");
-
-    insightsLoading.classList.add("d-none");
-
-    generateInsightsButton.disabled = true;
+    if (generateInsightsButton) generateInsightsButton.disabled = true;
 
 }
 
@@ -1298,6 +1306,10 @@ function resetOperationalInsights() {
 async function generateOperationalInsights() {
 
     if (
+
+        !insightsAvailable ||
+
+        refreshAnalyticsButton.disabled ||
 
         insightsRequestInProgress ||
 
@@ -2818,13 +2830,14 @@ async function initializeAnalyticsDashboard() {
 
         // Generate AI operational insights
 
-        generateInsightsButton.addEventListener(
-
-            "click",
-
-            generateOperationalInsights
-
-        );
+        if (insightsAvailable) {
+            generateInsightsButton.addEventListener(
+                "click",
+                generateOperationalInsights
+            );
+        } else if (generateInsightsButton) {
+            generateInsightsButton.disabled = true;
+        }
 
 
         // Initial dashboard load

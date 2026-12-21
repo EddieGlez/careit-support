@@ -2,6 +2,9 @@
 import pytest
 
 from unittest.mock import patch
+from uuid import uuid4
+
+from database import connect_database
 
 from app import app
 
@@ -83,13 +86,80 @@ MOCK_INSIGHTS = {
 
 }
 
+# ==============================
+# TEMPORARY ANALYTICS TEST DATA
+# ==============================
 
 @pytest.fixture
-def client():
+def analytics_test_tickets(isolated_test_database):
+    """Seed fictional tickets only in the verified test database."""
 
-    with app.test_client() as client:
+    prefix = f"QA-Insights-{uuid4().hex}"
+    titles = (f"{prefix}-Critical", f"{prefix}-Medium")
 
-        yield client
+    connection = connect_database()
+    try:
+        cursor = connection.cursor()
+        try:
+            cursor.execute(
+                "SELECT application_id FROM applications "
+                "ORDER BY application_id LIMIT 1"
+            )
+            application = cursor.fetchone()
+            cursor.execute(
+                "SELECT department_id FROM departments "
+                "ORDER BY department_id LIMIT 1"
+            )
+            department = cursor.fetchone()
+
+            assert application is not None, "Missing test applications"
+            assert department is not None, "Missing test departments"
+
+            cursor.executemany(
+                """
+                INSERT INTO tickets (
+                    title, description, application_id,
+                    department_id, priority, status
+                ) VALUES (%s, %s, %s, %s, %s, %s)
+                """,
+                [
+                    (titles[0], "Fictional critical QA incident.",
+                     application[0], department[0], "Critical", "Open"),
+                    (titles[1], "Fictional medium QA incident.",
+                     application[0], department[0], "Medium", "In Progress")
+                ]
+            )
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+    try:
+        yield titles
+    finally:
+        connection = connect_database()
+        try:
+            cursor = connection.cursor()
+            try:
+                cursor.execute(
+                    "DELETE FROM tickets WHERE title IN (%s, %s)",
+                    titles
+                )
+                connection.commit()
+            finally:
+                cursor.close()
+        finally:
+            connection.close()
+
+
+@pytest.fixture
+def client(authenticated_client, analytics_test_tickets):
+
+    return authenticated_client
 
 
 def test_insights_schema():
@@ -107,11 +177,13 @@ def test_insights_schema():
     assert len(result.recommendations) == 1
 
 
-def test_insights_context():
+def test_insights_context(analytics_test_tickets):
 
     df = get_prepared_dataset()
 
     data = get_dashboard_analytics(df)
+
+    assert data["summary"]["total_tickets"] >= 2
 
     context = build_insights_context(
         data,
@@ -161,7 +233,7 @@ def test_generate_insights(client):
 
         assert data["model"] == "mock-model"
 
-        assert data["total_tickets"] > 0
+        assert data["total_tickets"] >= 2
 
         mock_ai.assert_called_once()
 
@@ -207,6 +279,8 @@ def test_filtered_insights(client):
         )
 
         summary = analytical_data["summary"]
+
+        assert summary["total_tickets"] > 0
 
         assert summary["critical_tickets"] == (
             summary["total_tickets"]

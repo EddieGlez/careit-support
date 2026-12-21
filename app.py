@@ -1,5 +1,5 @@
 from threading import Lock
-
+from flask import redirect, url_for
 from ai_insights_service import (
     generate_operational_insights
 )
@@ -40,12 +40,577 @@ from ticket_service import (
 )
 
 
+import os
 
+from dotenv import load_dotenv
+from datetime import timedelta
+
+from flask import session
+
+from flask_login import (
+    LoginManager,
+    login_user,
+    logout_user,
+    login_required,
+    current_user
+)
+
+from flask_wtf.csrf import (
+    CSRFProtect,
+    generate_csrf
+)
+
+from auth_service import (
+    authenticate_user,
+    get_user_by_id
+)
+
+from authorization import (
+    permission_required,
+    current_user_has_permission
+)
+
+from user_model import User
+
+from demo_service import (
+    is_demo_enabled,
+    get_demo_user,
+    create_demo_expiration,
+    is_valid_demo_session,
+    is_reserved_demo_account
+)
+
+load_dotenv()
 app = Flask(__name__)
+
+app.jinja_env.globals["has_permission"] = (
+    current_user_has_permission
+)
+
+app.jinja_env.globals["is_demo_enabled"] = (
+    is_demo_enabled
+)
 
 # Prevent simultaneous operational AI requests
 operational_insights_lock = Lock()
 
+
+
+# ==============================
+# AUTHENTICATION CONFIGURATION
+# ==============================
+
+secret_key = os.getenv("SECRET_KEY")
+
+if (
+    not secret_key
+    or len(secret_key) < 32
+    or secret_key == "replace_with_a_random_secret_key"
+):
+
+    raise RuntimeError(
+        "A secure SECRET_KEY must be configured."
+    )
+
+
+app.config.update(
+
+    SECRET_KEY=secret_key,
+
+    SESSION_COOKIE_HTTPONLY=True,
+
+    SESSION_COOKIE_SAMESITE="Lax",
+
+    SESSION_COOKIE_SECURE=(
+        os.getenv(
+            "SESSION_COOKIE_SECURE",
+            "true"
+        ).lower() == "true"
+    ),
+
+    PERMANENT_SESSION_LIFETIME=timedelta(
+        minutes=30
+    ),
+
+    SESSION_REFRESH_EACH_REQUEST=False,
+
+    WTF_CSRF_TIME_LIMIT=1800,
+
+    WTF_CSRF_CHECK_DEFAULT=False
+
+)
+
+
+# Initialize Flask-Login
+
+login_manager = LoginManager()
+
+login_manager.init_app(app)
+
+login_manager.session_protection = "strong"
+
+
+# Initialize CSRF protection
+
+csrf = CSRFProtect(app)
+
+
+# ==============================
+# AUTHENTICATED USER LOADER
+# ==============================
+
+@login_manager.user_loader
+def load_user(user_id):
+
+    try:
+
+        user_id = int(user_id)
+
+    except (ValueError, TypeError):
+
+        return None
+
+    user_data = get_user_by_id(user_id)
+
+    if user_data is None:
+
+        return None
+
+    if not user_data["is_active"]:
+
+        return None
+
+    # Reserved demo accounts require a valid demo session.
+
+    if is_reserved_demo_account(user_data["user_id"]):
+
+        if session.get("is_demo") is not True:
+
+            return None
+
+
+    # Validate restricted demo sessions
+
+    if session.get("is_demo"):
+
+       if not is_valid_demo_session(
+
+            user_data["user_id"],
+
+            user_data["role"],
+
+            session.get("demo_expires_at")
+
+       ):
+
+            return None
+
+    return User(user_data)
+
+
+
+@login_manager.unauthorized_handler
+def unauthorized():
+
+    if request.path.startswith("/api/"):
+
+        response = jsonify({
+            "error": "Authentication required"
+        })
+
+        response.headers["Cache-Control"] = "no-store"
+
+        return response, 401
+
+    return redirect(
+        url_for("login_page")
+    )
+
+
+# ==============================
+# PUBLIC APPLICATION ENDPOINTS
+# ==============================
+
+PUBLIC_ENDPOINTS = frozenset({
+    "static",
+    "login_page",
+    "auth_login",
+    "auth_csrf_token",
+    "auth_demo_login"
+})
+
+
+# ==============================
+# GLOBAL AUTHENTICATION CHECK
+# ==============================
+
+@app.before_request
+def require_authentication():
+
+    if request.endpoint is None:
+
+        return None
+
+    if request.endpoint in PUBLIC_ENDPOINTS:
+
+        return None
+
+    if not current_user.is_authenticated:
+
+        return login_manager.unauthorized()
+
+    return None
+
+
+# ==============================
+# PROTECTED RESPONSE CACHING
+# ==============================
+
+@app.after_request
+def prevent_protected_response_caching(response):
+
+    if (
+        request.endpoint is not None
+        and request.endpoint != "static"
+    ):
+
+        response.headers["Cache-Control"] = (
+            "no-store"
+        )
+
+    return response
+
+
+# ==============================
+# LOGIN PAGE
+# ==============================
+
+@app.route("/login", methods=["GET"])
+def login_page():
+
+    if current_user.is_authenticated:
+
+        return redirect(
+            url_for("home")
+        )
+
+    response = app.make_response(
+        render_template("login.html")
+    )
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
+
+
+# ==============================
+# CSRF TOKEN
+# ==============================
+
+@app.route(
+    "/api/auth/csrf",
+    methods=["GET"]
+)
+def auth_csrf_token():
+
+    response = jsonify({
+        "csrf_token": generate_csrf()
+    })
+
+    response.headers["Cache-Control"] = (
+        "no-store"
+    )
+
+    return response, 200
+
+
+# ==============================
+# USER LOGIN
+# ==============================
+
+@app.route(
+    "/api/auth/login",
+    methods=["POST"]
+)
+def auth_login():
+
+    csrf.protect()
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+
+        return jsonify({
+
+            "error": "JSON data is required"
+
+        }), 400
+
+    email = data.get("email")
+
+    password = data.get("password")
+
+    if (
+        not isinstance(email, str)
+        or not isinstance(password, str)
+        or not email.strip()
+        or not password
+    ):
+
+        return jsonify({
+
+            "error": "Email and password are required"
+
+        }), 400
+
+    try:
+
+        user_data = authenticate_user(
+            email,
+            password
+        )
+
+        if user_data is None:
+
+            return jsonify({
+
+                "error": "Invalid email or password"
+
+            }), 401
+
+        # Prevent password login for the reserved demo account.
+
+        if is_reserved_demo_account(user_data["user_id"]):
+
+            return jsonify({
+
+                "error": "Invalid email or password"
+
+            }), 401
+
+
+        # Clear the previous session
+
+        session.clear()
+
+        user = User(user_data)
+
+        if not login_user(
+            user,
+            remember=False,
+            fresh=True
+        ):
+
+            return jsonify({
+
+                "error": "Invalid email or password"
+
+            }), 401
+
+        session.permanent = True
+
+        response = jsonify({
+
+            "message": "Login successful",
+
+            "user": {
+                "user_id": int(user.id),
+                "full_name": user.full_name,
+                "email": user.email,
+                "role": user.role
+            }
+
+        })
+
+        response.headers["Cache-Control"] = (
+            "no-store"
+        )
+
+        return response, 200
+
+    except mysql.connector.Error:
+
+        app.logger.exception(
+            "Database error during authentication"
+        )
+
+        return jsonify({
+
+            "error": (
+                "Authentication service unavailable"
+            )
+
+        }), 503
+
+
+# ==============================
+# PORTFOLIO DEMO LOGIN
+# ==============================
+
+@app.route(
+    "/api/auth/demo",
+    methods=["POST"]
+)
+def auth_demo_login():
+
+    # Validate CSRF protection
+
+    csrf.protect()
+
+    # Do not replace an existing authenticated session
+
+    if current_user.is_authenticated:
+
+        return jsonify({
+
+            "error":
+                "An authenticated session already exists."
+
+        }), 409
+
+    # Verify demo access is enabled
+
+    if not is_demo_enabled():
+
+        return jsonify({
+
+            "error": "Demo access is unavailable."
+
+        }), 404
+
+    try:
+
+        # Retrieve the server-configured viewer account
+
+        user_data = get_demo_user()
+
+        if user_data is None:
+
+            return jsonify({
+
+                "error":
+                    "Demo access is temporarily unavailable."
+
+            }), 503
+
+        # Establish a new restricted session
+
+        session.clear()
+
+        user = User(user_data)
+
+        if not login_user(
+            user,
+            remember=False,
+            fresh=True
+        ):
+
+            session.clear()
+
+            return jsonify({
+
+                "error":
+                    "Unable to establish demo session."
+
+            }), 503
+
+        session.permanent = True
+
+        session["is_demo"] = True
+
+        session["demo_expires_at"] = (
+            create_demo_expiration()
+        )
+
+        response = jsonify({
+
+            "message":
+                "Demo session established successfully.",
+
+            "role": "viewer",
+
+            "is_demo": True,
+
+            "redirect": url_for("home")
+
+        })
+
+        response.headers["Cache-Control"] = (
+            "no-store"
+        )
+
+        return response, 200
+
+    except mysql.connector.Error:
+
+        session.clear()
+
+        return jsonify({
+
+            "error":
+                "Demo access is temporarily unavailable."
+
+        }), 503
+
+
+# ==============================
+# USER LOGOUT
+# ==============================
+
+@app.route(
+    "/api/auth/logout",
+    methods=["POST"]
+)
+@login_required
+def auth_logout():
+
+    csrf.protect()
+
+    logout_user()
+
+    session.clear()
+
+    response = jsonify({
+
+        "message": "Logout successful"
+
+    })
+
+    response.headers["Cache-Control"] = (
+        "no-store"
+    )
+
+    return response, 200
+
+
+# ==============================
+# CURRENT AUTHENTICATED USER
+# ==============================
+
+@app.route(
+    "/api/auth/me",
+    methods=["GET"]
+)
+@login_required
+def auth_current_user():
+
+    response = jsonify({
+
+        "user_id": int(current_user.id),
+
+        "full_name": current_user.full_name,
+
+        "email": current_user.email,
+
+        "role": current_user.role
+
+    })
+
+    response.headers["Cache-Control"] = (
+        "no-store"
+    )
+
+    return response, 200
 
 # ==============================
 # APPLICATION VALIDATION RULES
@@ -191,6 +756,7 @@ def ticket_details(ticket_id):
 
 
 @app.route("/api/tickets", methods=["POST"])
+@permission_required("tickets.create")
 def add_ticket():
 
     try:
@@ -225,7 +791,7 @@ def add_ticket():
 
             data[field] = data[field].strip()
 
-      
+
         if len(data["title"]) > MAX_TITLE_LENGTH:
             return jsonify({
                 "error": (
@@ -278,6 +844,7 @@ def add_ticket():
         }), 500
 
 @app.route("/api/tickets/<int:ticket_id>", methods=["PUT"])
+@permission_required("tickets.update")
 def edit_ticket(ticket_id):
 
     try:
@@ -347,6 +914,7 @@ def edit_ticket(ticket_id):
 
 
 @app.route("/api/tickets/<int:ticket_id>", methods=["DELETE"])
+@permission_required("tickets.delete")
 def remove_ticket(ticket_id):
 
     try:
@@ -400,6 +968,7 @@ def tickets_page():
         return "Unable to load tickets", 500
 
 @app.route("/tickets/new")
+@permission_required("tickets.create")
 def new_ticket_page():
 
     try:
@@ -447,6 +1016,7 @@ def ticket_details_page(ticket_id):
     "/api/tickets/<int:ticket_id>/analyze",
     methods=["POST"]
 )
+@permission_required("ai.generate")
 def analyze_ticket_endpoint(ticket_id):
 
     try:
@@ -545,6 +1115,7 @@ def analyze_ticket_endpoint(ticket_id):
         }), 500
 
 @app.route("/api/ai/analyze", methods=["POST"])
+@permission_required("ai.generate")
 def analyze_new_ticket():
 
     try:
@@ -1009,6 +1580,7 @@ def analytics_page():
     "/api/analytics/insights",
     methods=["POST"]
 )
+@permission_required("ai.generate")
 def operational_insights_endpoint():
 
     # Validate dashboard filters

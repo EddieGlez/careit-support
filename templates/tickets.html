@@ -27,6 +27,7 @@ Support Tickets | CareIT Support
                 {{ tickets | length }} tickets
             </span>
 
+            {% if has_permission("tickets.create") %}
             <a href="{{ url_for('new_ticket_page') }}"
                class="btn btn-primary">
 
@@ -34,7 +35,7 @@ Support Tickets | CareIT Support
                 New Ticket
 
             </a>
-
+            {% endif %}
         </div>
 
     </div>

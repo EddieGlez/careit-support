@@ -3,14 +3,10 @@ import pytest
 
 from app import app
 
-
 @pytest.fixture
-def client():
+def client(authenticated_client):
 
-    with app.test_client() as client:
-
-        yield client
-
+    return authenticated_client
 
 def test_filter_options(client):
 

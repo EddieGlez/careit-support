@@ -1,7 +1,8 @@
 
 const form = document.getElementById("editTicketForm");
 
-const ticketId = form.dataset.ticketId;
+const ticketId = form?.dataset.ticketId;
+const priorityField = document.getElementById("priority");
 
 const saveButton = document.getElementById("saveButton");
 
@@ -24,6 +25,8 @@ const deleteMessage = document.getElementById(
 
 function showMessage(message, type) {
 
+    if (!formMessage) return;
+
     formMessage.textContent = message;
 
     formMessage.className = `alert alert-${type}`;
@@ -35,6 +38,8 @@ function showMessage(message, type) {
 
 function updateNotesRequirement() {
 
+    if (!saveButton || !statusField || !notesField) return;
+
     notesField.required = [
         "Resolved",
         "Closed"
@@ -42,7 +47,7 @@ function updateNotesRequirement() {
 
 }
 
-statusField.addEventListener(
+statusField?.addEventListener(
     "change",
     updateNotesRequirement
 );
@@ -54,13 +59,18 @@ updateNotesRequirement();
 // UPDATE TICKET
 // ==============================
 
-form.addEventListener("submit", async function (event) {
+form?.addEventListener("submit", async function (event) {
 
     event.preventDefault();
 
+    if (!saveButton || saveButton.disabled || !ticketId ||
+        !priorityField || priorityField.disabled ||
+        !statusField || statusField.disabled ||
+        !notesField || notesField.readOnly) return;
+
     const ticketData = {
 
-        priority: document.getElementById("priority").value,
+        priority: priorityField.value,
 
         status: statusField.value,
 
@@ -68,12 +78,12 @@ form.addEventListener("submit", async function (event) {
 
     };
 
-    saveButton.disabled = true;
-    deleteButton.disabled = true;
+    if (saveButton) saveButton.disabled = true;
+    if (deleteButton) deleteButton.disabled = true;
 
     saveButton.textContent = "Saving changes...";
 
-    formMessage.classList.add("d-none");
+    formMessage?.classList.add("d-none");
 
     let saved = false;
 
@@ -130,8 +140,8 @@ form.addEventListener("submit", async function (event) {
 
         if (!saved) {
 
-            saveButton.disabled = false;
-            deleteButton.disabled = false;
+            if (saveButton) saveButton.disabled = false;
+            if (deleteButton) deleteButton.disabled = false;
 
             saveButton.textContent = "Save Changes";
 
@@ -146,10 +156,12 @@ form.addEventListener("submit", async function (event) {
 // DELETE TICKET
 // ==============================
 
-deleteButton.addEventListener("click", async function () {
+deleteButton?.addEventListener("click", async function () {
 
-    deleteButton.disabled = true;
-    saveButton.disabled = true;
+    if (!ticketId || deleteButton.disabled || !deleteMessage) return;
+
+    if (deleteButton) deleteButton.disabled = true;
+    if (saveButton) saveButton.disabled = true;
 
     deleteButton.textContent = "Deleting...";
 
@@ -192,8 +204,8 @@ deleteButton.addEventListener("click", async function () {
 
         if (!deleted) {
 
-            deleteButton.disabled = false;
-            saveButton.disabled = false;
+            if (deleteButton) deleteButton.disabled = false;
+            if (saveButton) saveButton.disabled = false;
 
             deleteButton.textContent = "Delete Ticket";
 
@@ -217,7 +229,9 @@ const aiMessage = document.getElementById(
 );
 
 
-analyzeButton.addEventListener("click", async function () {
+analyzeButton?.addEventListener("click", async function () {
+
+    if (!ticketId || analyzeButton.disabled || !aiMessage) return;
 
     const originalContent = analyzeButton.innerHTML;
 
@@ -292,16 +306,14 @@ const acceptPriorityButton = document.getElementById(
     "acceptPriorityButton"
 );
 
-if (acceptPriorityButton) {
+if (acceptPriorityButton && saveButton && priorityField && !priorityField.disabled) {
 
     acceptPriorityButton.addEventListener("click", function () {
 
         const suggestedPriority =
             acceptPriorityButton.dataset.priority;
 
-        const priorityField = document.getElementById(
-            "priority"
-        );
+        if (priorityField.disabled || saveButton.disabled) return;
 
         priorityField.value = suggestedPriority;
 

@@ -799,6 +799,7 @@
 
             </div>
 
+            {% if has_permission("ai.generate") %}
             <button type="button"
                     id="generateInsightsButton"
                     class="btn btn-ai-insights"
@@ -809,8 +810,18 @@
                 Generate Insights
 
             </button>
+            {% else %}
+             <div class="small text-muted">
 
-        </div>
+              <i class="bi bi-info-circle me-1"></i>
+
+             AI generation is unavailable in read-only mode.
+
+            </div>
+
+                {% endif %}
+
+              </div>
 
         <p class="text-secondary small">
 

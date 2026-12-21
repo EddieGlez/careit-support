@@ -172,6 +172,7 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
                 <p>{{ ticket.ai_suggested_priority }}</p>
 
 
+                {% if has_permission("tickets.update") %}
                 <button type="button"
                         id="acceptPriorityButton"
                         data-priority="{{ ticket.ai_suggested_priority }}"
@@ -181,13 +182,14 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
                     Use Suggested Priority
 
                 </button>
+                {% endif %}
 
 
                 <p class="detail-label">
                     Troubleshooting Recommendations
                 </p>
 
-                
+
             <div class="issue-description">{{ ticket.ai_recommendations or '' }}</div>
 
 
@@ -199,7 +201,8 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
 
             {% endif %}
 
-        
+
+            {% if has_permission("ai.generate") %}
             <button type="button"
                     id="analyzeButton"
                     class="btn btn-outline-primary w-100">
@@ -213,6 +216,7 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
                 {% endif %}
 
             </button>
+            {% endif %}
 
             <div id="aiMessage"
                 class="alert d-none mt-3"
@@ -256,7 +260,10 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
 
                     <select id="priority"
                             class="form-select"
-                            required>
+                            required
+                        {% if not has_permission("tickets.update") %}
+                        disabled
+                        {% endif %}>
 
                         {% for priority in
                             ['Low', 'Medium', 'High', 'Critical'] %}
@@ -287,7 +294,11 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
 
                     <select id="status"
                             class="form-select"
-                            required>
+                            required
+                            {% if not has_permission("tickets.update") %}
+                              disabled
+                            {% endif %}>
+
 
                         {% for status in
                             ['Open', 'In Progress', 'Resolved', 'Closed'] %}
@@ -321,7 +332,10 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
                     <textarea id="resolution_notes"
                               class="form-control"
                               rows="7"
-                              placeholder="Document troubleshooting and resolution steps...">{{ ticket.resolution_notes or '' }}</textarea>
+                              placeholder="Document troubleshooting and resolution steps..."
+                              {% if not has_permission("tickets.update") %}
+                             readonly
+                            {% endif %}>{{ ticket.resolution_notes or '' }}</textarea>
 
                     <div class="form-text">
 
@@ -342,6 +356,7 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
 
                 <!-- Save button -->
 
+                {% if has_permission("tickets.update") %}
                 <button type="submit"
                         id="saveButton"
                         class="btn btn-primary w-100">
@@ -350,9 +365,11 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
                     Save Changes
 
                 </button>
+                {% endif %}
 
             </form>
 
+            {% if has_permission("tickets.delete") %}
             <hr>
 
             <!-- Delete button -->
@@ -366,6 +383,7 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
                 Delete Ticket
 
             </button>
+            {% endif %}
 
         </div>
 
@@ -373,6 +391,7 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
 
 </div>
 
+{% if has_permission("tickets.delete") %}
 <!-- Delete confirmation modal -->
 
 <div class="modal fade"
@@ -452,6 +471,8 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
     </div>
 
 </div>
+
+{% endif %}
 
 {% endblock %}
 

@@ -22,6 +22,10 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
 
+    <!-- Auth CSS -->
+    <link rel="stylesheet"
+      href="{{ url_for('static', filename='css/auth.css') }}">
+
 </head>
 
 <body>
@@ -38,7 +42,7 @@
 
             <p class="sidebar-label">WORKSPACE</p>
 
-           
+
 <nav class="navigation">
 
     <a href="{{ url_for('home') }}"
@@ -57,6 +61,8 @@
 
     </a>
 
+    {% if has_permission("tickets.create") %}
+
     <a href="{{ url_for('new_ticket_page') }}"
        class="nav-item {% if request.endpoint == 'new_ticket_page' %}active{% endif %}">
 
@@ -65,7 +71,8 @@
 
     </a>
 
-    
+    {% endif %}
+
     <a href="{{ url_for('analytics_page') }}"
     class="nav-item {% if request.endpoint == 'analytics_page' %}active{% endif %}">
 
@@ -89,6 +96,82 @@
 
     </span>
 
+
+{% if current_user.is_authenticated %}
+
+<div class="sidebar-account">
+
+    <div class="sidebar-user">
+
+        <div class="sidebar-user-avatar">
+
+            <i class="bi bi-person"></i>
+
+        </div>
+
+        <div class="sidebar-user-details">
+
+            <div class="sidebar-user-name">
+
+                {{ current_user.full_name }}
+
+            </div>
+
+            <div class="sidebar-user-role">
+
+                {% if current_user.role == "admin" %}
+
+                    Administrator
+
+                {% elif current_user.role == "analyst" %}
+
+                    IT Analyst
+
+                {% else %}
+
+                    Demo Viewer
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+            {% if current_user.role == "viewer" %}
+
+            <div class="demo-access-notice">
+
+            <i class="bi bi-eye"></i>
+
+            Read-only access
+
+            </div>
+
+            {% endif %}
+
+    <button type="button"
+            id="logoutButton"
+            class="btn sidebar-logout-button w-100">
+
+        <i class="bi bi-box-arrow-right"></i>
+
+        Sign out
+
+    </button>
+
+    <div id="logoutError"
+         class="small text-danger mt-2 d-none"
+         role="alert"
+         aria-live="polite">
+    </div>
+
+</div>
+
+{% endif %}
+
+
 </nav>
 
 
@@ -103,6 +186,50 @@
         <!-- Main content -->
         <main class="main-content">
 
+
+{% if current_user.is_authenticated and session.get("is_demo") %}
+
+<div class="portfolio-demo-banner"
+     role="note">
+
+    <div class="portfolio-demo-icon">
+
+        <i class="bi bi-info-circle"></i>
+
+    </div>
+
+    <div class="portfolio-demo-content">
+
+        <div class="portfolio-demo-title">
+
+            Portfolio Demonstration
+
+        </div>
+
+        <div class="portfolio-demo-description">
+
+            You are exploring fictional healthcare
+            IT operations data with read-only access.
+            Ticket modifications and AI generation
+            are disabled.
+
+        </div>
+
+        <div class="portfolio-demo-meta">
+
+            <i class="bi bi-clock me-1"></i>
+
+            Temporary demonstration session
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+
             {% block content %}
             {% endblock %}
 
@@ -116,6 +243,10 @@
 
     {% block scripts %}
     {% endblock %}
+
+    <script src="{{ url_for('static', filename='js/auth.js') }}"
+        defer>
+    </script>
 
 </body>
 </html>

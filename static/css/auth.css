@@ -1,0 +1,139 @@
+
+/* ==============================
+   AUTHENTICATED SIDEBAR
+   ============================== */
+
+.sidebar-account {
+    margin-top: auto;
+    padding: 16px;
+    border-top: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.sidebar-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.sidebar-user-avatar {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+}
+
+.sidebar-user-details {
+    min-width: 0;
+}
+
+.sidebar-user-name {
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sidebar-user-role {
+    font-size: 12px;
+    opacity: 0.75;
+    margin-top: 3px;
+}
+
+.sidebar-logout-button {
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    color: inherit;
+    background: transparent;
+    border-radius: 8px;
+    font-size: 14px;
+    padding: 9px 12px;
+}
+
+.sidebar-logout-button:hover {
+    background: rgba(128, 128, 128, 0.12);
+    color: inherit;
+}
+
+.sidebar-logout-button i {
+    margin-right: 6px;
+}
+
+/* Read-only access indicator */
+
+.demo-access-notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    background: rgba(37, 99, 235, 0.08);
+    color: inherit;
+    font-size: 12px;
+}
+
+
+/* ==============================
+   PORTFOLIO DEMONSTRATION BANNER
+   ============================== */
+
+.portfolio-demo-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+}
+
+.portfolio-demo-icon {
+    flex-shrink: 0;
+    color: #2563eb;
+    font-size: 22px;
+}
+
+.portfolio-demo-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.portfolio-demo-title {
+    color: #1e40af;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.portfolio-demo-description {
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.portfolio-demo-meta {
+    margin-top: 8px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+@media (max-width: 576px) {
+
+    .portfolio-demo-banner {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .portfolio-demo-description {
+        font-size: 12px;
+    }
+
+}
