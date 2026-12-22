@@ -563,6 +563,22 @@ Generated coverage files and local credentials should remain excluded from versi
 
 ## Security and Production Readiness
 
+
+### Security Engineering Documentation
+
+The application follows a documented security
+hardening process informed by OWASP guidance
+and STRIDE threat modeling.
+
+- [Threat Model](docs/security/THREAT_MODEL.md)
+- [Security Requirements](docs/security/SECURITY_REQUIREMENTS.md)
+
+These documents describe identified security risks,
+application trust boundaries, proposed mitigations,
+and measurable acceptance criteria for production
+readiness.
+
+
 ### Implemented Security Controls
 
 - Scrypt password hashing and parameterized authentication database queries.

@@ -7,6 +7,64 @@ from dotenv import dotenv_values
 from database import connect_database
 from auth_service import create_user
 
+from flask.testing import FlaskClient
+from werkzeug.datastructures import Headers
+
+
+# ==================================================
+# CSRF-AWARE TEST CLIENT
+# ==================================================
+
+class CSRFTestClient(FlaskClient):
+
+    PROTECTED_METHODS = {
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE"
+    }
+
+    def open(self, *args, **kwargs):
+
+        include_csrf = kwargs.pop(
+            "include_csrf",
+            True
+        )
+
+        method = str(
+            kwargs.get("method", "GET")
+        ).upper()
+
+        headers = Headers(
+            kwargs.get("headers")
+        )
+
+        if (
+            include_csrf
+            and method in self.PROTECTED_METHODS
+            and "X-CSRFToken" not in headers
+            and "X-CSRF-Token" not in headers
+        ):
+
+            token_response = super().open(
+                "/api/auth/csrf",
+                method="GET"
+            )
+
+            assert token_response.status_code == 200
+
+            token = token_response.get_json()[
+                "csrf_token"
+            ]
+
+            assert isinstance(token, str)
+            assert token
+
+            headers["X-CSRFToken"] = token
+
+            kwargs["headers"] = headers
+
+        return super().open(*args, **kwargs)
 
 
 @pytest.fixture
@@ -267,7 +325,10 @@ def authenticated_client(
         True
     )
 
-    with app.test_client() as client:
+    with CSRFTestClient(
+        app,
+        use_cookies=True
+    ) as client:
 
         # Obtain a valid CSRF token.
 
@@ -493,11 +554,14 @@ def role_client_factory(
 
                 )
 
+
                 created_emails.append(email)
 
-                client = stack.enter_context(
-                    app.test_client()
+                client = CSRFTestClient(
+                    app,
+                    use_cookies=True
                 )
+
 
                 # Obtain CSRF token
 

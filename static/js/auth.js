@@ -23,42 +23,13 @@ if (logoutButton) {
 
             try {
 
-                const csrfResponse = await fetch(
-                    "/api/auth/csrf",
-                    {
-                        credentials: "same-origin",
-                        cache: "no-store"
-                    }
-                );
-
-                if (!csrfResponse.ok) {
-
-                    throw new Error(
-                        "Unable to obtain security token."
-                    );
-
-                }
-
-                const { csrf_token } =
-                    await csrfResponse.json();
-
-                if (!csrf_token) {
-
-                    throw new Error(
-                        "Missing security token."
-                    );
-
-                }
-
-                const response = await fetch(
+                const response = await window.csrfFetch(
                     "/api/auth/logout",
                     {
                         method: "POST",
 
-                        credentials: "same-origin",
-
                         headers: {
-                            "X-CSRFToken": csrf_token
+                            "Accept": "application/json"
                         }
                     }
                 );

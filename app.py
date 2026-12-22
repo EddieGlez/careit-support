@@ -57,6 +57,7 @@ from flask_login import (
 
 from flask_wtf.csrf import (
     CSRFProtect,
+    CSRFError,
     generate_csrf
 )
 
@@ -116,27 +117,37 @@ if (
 app.config.update(
 
     SECRET_KEY=secret_key,
-
     SESSION_COOKIE_HTTPONLY=True,
-
     SESSION_COOKIE_SAMESITE="Lax",
-
     SESSION_COOKIE_SECURE=(
         os.getenv(
             "SESSION_COOKIE_SECURE",
             "true"
         ).lower() == "true"
     ),
-
     PERMANENT_SESSION_LIFETIME=timedelta(
         minutes=30
     ),
 
-    SESSION_REFRESH_EACH_REQUEST=False,
+        SESSION_REFRESH_EACH_REQUEST=False,
+
+    WTF_CSRF_ENABLED=True,
+    WTF_CSRF_CHECK_DEFAULT=True,
+    WTF_CSRF_METHODS={
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE"
+    },
+
+    WTF_CSRF_HEADERS=[
+        "X-CSRFToken",
+        "X-CSRF-Token"
+    ],
 
     WTF_CSRF_TIME_LIMIT=1800,
 
-    WTF_CSRF_CHECK_DEFAULT=False
+    WTF_CSRF_SSL_STRICT=True
 
 )
 
@@ -144,15 +155,14 @@ app.config.update(
 # Initialize Flask-Login
 
 login_manager = LoginManager()
-
 login_manager.init_app(app)
-
 login_manager.session_protection = "strong"
 
 
-# Initialize CSRF protection
+# Create CSRF extension without registering
+# the request hook yet.
 
-csrf = CSRFProtect(app)
+csrf = CSRFProtect()
 
 
 # ==============================
@@ -263,6 +273,55 @@ def require_authentication():
 
 
 # ==============================
+# CENTRAL CSRF ENFORCEMENT
+# ==============================
+
+# Register CSRF protection after the authentication
+# guard to preserve HTTP 401 responses for
+# unauthenticated protected requests.
+
+csrf.init_app(app)
+
+
+# ==============================
+# CENTRAL CSRF ERROR HANDLER
+# ==============================
+
+@app.errorhandler(CSRFError)
+def handle_csrf_error(error):
+    """
+    Return a consistent security response when
+    CSRF token validation fails.
+    """
+
+    message = (
+        "Invalid or missing security token. "
+        "Please refresh the page and try again."
+    )
+
+    if request.path.startswith("/api/"):
+
+        response = jsonify({
+            "error": message,
+            "code": "csrf_failed"
+        })
+
+        response.status_code = 400
+
+    else:
+
+        response = app.response_class(
+            response=message,
+            status=400,
+            mimetype="text/plain"
+        )
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
+
+
+# ==============================
 # PROTECTED RESPONSE CACHING
 # ==============================
 
@@ -333,8 +392,6 @@ def auth_csrf_token():
     methods=["POST"]
 )
 def auth_login():
-
-    csrf.protect()
 
     data = request.get_json(silent=True)
 
@@ -453,10 +510,6 @@ def auth_login():
 )
 def auth_demo_login():
 
-    # Validate CSRF protection
-
-    csrf.protect()
-
     # Do not replace an existing authenticated session
 
     if current_user.is_authenticated:
@@ -563,8 +616,6 @@ def auth_demo_login():
 )
 @login_required
 def auth_logout():
-
-    csrf.protect()
 
     logout_user()
 

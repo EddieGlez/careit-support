@@ -140,61 +140,23 @@ loginForm.addEventListener("submit", async (event) => {
     let loginSuccessful = false;
 
     try {
-
-        // Obtain a current CSRF token.
-
-        const csrfResponse = await fetch(
-            "/api/auth/csrf",
-            {
-                credentials: "same-origin",
-                cache: "no-store"
-            }
-        );
-
-        if (!csrfResponse.ok) {
-
-            throw new Error(
-                "Unable to initialize secure login."
-            );
-
-        }
-
-        const { csrf_token } = await csrfResponse.json();
-
-        if (!csrf_token) {
-
-            throw new Error(
-                "Missing security token."
-            );
-
-        }
-
         // Submit login credentials.
 
-        const response = await fetch(
+        const response = await window.csrfFetch(
             "/api/auth/login",
             {
                 method: "POST",
-
-                credentials: "same-origin",
-
                 headers: {
-
                     "Content-Type": "application/json",
-
-                    "X-CSRFToken": csrf_token
-
+                    "Accept": "application/json"
                 },
-
                 body: JSON.stringify({
-
-                    email,
-
-                    password
-
+                    email: email,
+                    password: password
                 })
             }
         );
+
 
         if (response.status === 401) {
 
@@ -392,90 +354,39 @@ loginForm.addEventListener("submit", async (event) => {
             let loginSuccessful = false;
 
             try {
-
-                // Obtain a fresh CSRF token.
-
-                const csrfResponse = await fetch(
-                    "/api/auth/csrf",
-                    {
-                        credentials: "same-origin",
-                        cache: "no-store"
-                    }
-                );
-
-                if (!csrfResponse.ok) {
-
-                    throw new Error(
-                        "Unable to initialize demo access."
-                    );
-
-                }
-
-                const csrfData =
-                    await csrfResponse.json();
-
-                if (!csrfData.csrf_token) {
-
-                    throw new Error(
-                        "Unable to validate demo access."
-                    );
-
-                }
-
                 // Request restricted demo session.
-
-                const response = await fetch(
+                const response = await window.csrfFetch(
                     "/api/auth/demo",
                     {
-
                         method: "POST",
-
-                        credentials: "same-origin",
-
                         cache: "no-store",
-
                         headers: {
-
-                            "X-CSRFToken":
-                                csrfData.csrf_token,
-
-                            "Accept":
-                                "application/json"
-
+                            "Accept": "application/json"
                         }
-
                     }
                 );
 
                 const result = await response.json()
                     .catch(() => ({}));
-
                 if (!response.ok) {
-
                     if (response.status === 429) {
-
                         throw new Error(
                             "Too many requests. "
                             + "Please try again shortly."
                         );
-
                     }
 
                     if (response.status === 409) {
-
                         throw new Error(
                             "An active session already "
                             + "exists. Refresh the page."
                         );
-
                     }
-
                     throw new Error(
                         result.error ||
                         "Demo access is temporarily "
                         + "unavailable."
                     );
-
                 }
 
                 // Verify expected demo response.
@@ -488,7 +399,6 @@ loginForm.addEventListener("submit", async (event) => {
                     throw new Error(
                         "Unable to verify demo session."
                     );
-
                 }
 
                 loginSuccessful = true;

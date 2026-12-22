@@ -47,7 +47,7 @@ form.addEventListener("submit", async function (event) {
 
     try {
 
-        const response = await fetch("/api/tickets", {
+        const response = await window.csrfFetch("/api/tickets", {
 
             method: "POST",
 
@@ -197,7 +197,7 @@ analyzeButton.addEventListener("click", async function () {
 
     try {
 
-        const response = await fetch("/api/ai/analyze", {
+        const response = await window.csrfFetch("/api/ai/analyze", {
 
             method: "POST",
 

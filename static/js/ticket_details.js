@@ -89,18 +89,14 @@ form?.addEventListener("submit", async function (event) {
 
     try {
 
-        const response = await fetch(
+        const response = await window.csrfFetch(
             `/api/tickets/${ticketId}`,
             {
-
                 method: "PUT",
-
                 headers: {
                     "Content-Type": "application/json"
                 },
-
                 body: JSON.stringify(ticketData)
-
             }
         );
 
@@ -171,19 +167,15 @@ deleteButton?.addEventListener("click", async function () {
 
     try {
 
-        const response = await fetch(
+        const response = await window.csrfFetch(
             `/api/tickets/${ticketId}`,
             {
-
                 method: "DELETE"
-
             }
         );
 
         const result = await response.json();
-
         if (!response.ok) {
-
             throw new Error(
                 result.error || "Unable to delete ticket"
             );
@@ -245,7 +237,7 @@ analyzeButton?.addEventListener("click", async function () {
 
     try {
 
-        const response = await fetch(
+        const response = await window.csrfFetch(
             `/api/tickets/${ticketId}/analyze`,
             {
                 method: "POST"
@@ -253,9 +245,7 @@ analyzeButton?.addEventListener("click", async function () {
         );
 
         const result = await response.json();
-
         if (!response.ok) {
-
             throw new Error(
                 result.error || "AI analysis failed"
             );

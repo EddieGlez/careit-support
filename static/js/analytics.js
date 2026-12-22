@@ -1357,119 +1357,78 @@ async function generateOperationalInsights() {
         );
 
 
-        const response = await fetch(url, {
-
+        const response = await window.csrfFetch(url, {
             method: "POST",
-
             cache: "no-store"
-
         });
-
 
         const result = await response.json();
 
-
         if (!response.ok) {
-
             throw new Error(
-
                 result.error ||
-
                 "Unable to generate AI insights."
-
             );
-
         }
-
 
         // Ignore results for an outdated dashboard
 
         if (requestRevision !== analyticsRevision) {
-
             return;
-
         }
-
 
         // Display structured response
 
         renderOperationalInsights(result);
 
-
     } catch (error) {
-
         console.error(
-
             "Operational insights error:",
-
             error
-
         );
 
 
         if (requestRevision === analyticsRevision) {
-
             insightsError.textContent = error.message;
-
             insightsError.classList.remove("d-none");
-
         }
 
 
     } finally {
-
         insightsRequestInProgress = false;
-
         insightsLoading.classList.add("d-none");
-
         updateInsightsButton();
-
     }
 
 }
-
-
 
 // ==============================
 // DATA SORTING
 // ==============================
 
 function sortTableData(data, column, ascending) {
-
     return [...data].sort((a, b) => {
-
         const valueA = a[column];
-
         const valueB = b[column];
-
         const missingA =
             valueA === null || valueA === undefined;
-
         const missingB =
             valueB === null || valueB === undefined;
 
         // Always place missing values last
 
         if (missingA && missingB) return 0;
-
         if (missingA) return 1;
-
         if (missingB) return -1;
-
         let comparison;
-
         if (
             typeof valueA === "string" &&
             typeof valueB === "string"
         ) {
-
             comparison = valueA.localeCompare(valueB);
-
         } else {
-
             comparison =
                 Number(valueA) - Number(valueB);
-
         }
 
         return ascending
@@ -1629,15 +1588,10 @@ function initializeTableSorting(
             const state = tableSortState[tableId];
 
             if (state.column === column) {
-
                 state.ascending = !state.ascending;
-
             } else {
-
                 state.column = column;
-
                 state.ascending = column === nameField;
-
             }
 
             renderPerformanceTable(
