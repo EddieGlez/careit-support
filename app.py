@@ -1,3 +1,4 @@
+from functools import wraps
 from threading import Lock
 from flask import redirect, url_for
 from ai_insights_service import (
@@ -37,6 +38,14 @@ from ticket_service import (
     update_ticket,
     delete_ticket,
     save_ai_analysis
+)
+
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+
+from werkzeug.exceptions import (
+    RequestEntityTooLarge,
+    TooManyRequests
 )
 
 
@@ -152,6 +161,62 @@ app.config.update(
 )
 
 
+# ==============================
+# PRODUCTION SECURITY
+# ==============================
+
+APP_ENV = os.getenv(
+    "APP_ENV",
+    "development"
+).strip().lower()
+
+if APP_ENV not in {
+    "development",
+    "production"
+}:
+    raise RuntimeError("Invalid APP_ENV configuration.")
+
+IS_PRODUCTION = APP_ENV == "production"
+
+app.config.update(
+
+    MAX_CONTENT_LENGTH=64 * 1024,
+
+    AI_GENERATION_ENABLED=(
+        not IS_PRODUCTION
+        and os.getenv(
+            "AI_GENERATION_ENABLED",
+            "true"
+        ).strip().lower() == "true"
+    ),
+
+    RATE_LIMIT_STORAGE_URI=os.getenv(
+        "RATE_LIMIT_STORAGE_URI",
+        "memory://"
+    )
+
+)
+
+if IS_PRODUCTION:
+
+    app.config["DEBUG"] = False
+
+    app.config["SESSION_COOKIE_SECURE"] = True
+
+    app.config["TRUSTED_HOSTS"] = [
+        "careit.eddiegonzalez.me"
+    ]
+
+    if not app.config[
+        "RATE_LIMIT_STORAGE_URI"
+    ].startswith(("redis://", "rediss://")):
+
+        raise RuntimeError(
+            "Production requires Redis-backed "
+            "rate limiting."
+        )
+
+
 # Initialize Flask-Login
 
 login_manager = LoginManager()
@@ -163,6 +228,35 @@ login_manager.session_protection = "strong"
 # the request hook yet.
 
 csrf = CSRFProtect()
+
+
+# ==============================
+# REQUEST RATE LIMITING
+# ==============================
+
+limiter = Limiter(
+
+    key_func=get_remote_address,
+
+    application_limits=[
+        "300 per minute"
+    ],
+
+    storage_uri=app.config[
+        "RATE_LIMIT_STORAGE_URI"
+    ],
+
+    strategy="moving-window",
+
+    headers_enabled=True,
+
+    enabled=IS_PRODUCTION,
+
+    swallow_errors=False
+
+)
+
+limiter.init_app(app)
 
 
 # ==============================
@@ -322,6 +416,53 @@ def handle_csrf_error(error):
 
 
 # ==============================
+# AI GENERATION PROTECTION
+# ==============================
+
+def ai_generation_required(view_function):
+
+    @wraps(view_function)
+    def wrapped_view(*args, **kwargs):
+
+        if (
+            IS_PRODUCTION
+            or not app.config.get(
+                "AI_GENERATION_ENABLED",
+                False
+            )
+        ):
+
+            return jsonify({
+
+                "error": (
+                    "New AI generation is disabled "
+                    "in this portfolio environment."
+                ),
+
+                "code": "ai_generation_disabled"
+
+            }), 403
+
+        return view_function(*args, **kwargs)
+
+    return wrapped_view
+
+
+@app.context_processor
+def inject_ai_configuration():
+
+    return {
+        "ai_generation_enabled": (
+            not IS_PRODUCTION
+            and app.config.get(
+                "AI_GENERATION_ENABLED",
+                False
+            )
+        )
+    }
+
+
+# ==============================
 # PROTECTED RESPONSE CACHING
 # ==============================
 
@@ -336,6 +477,89 @@ def prevent_protected_response_caching(response):
         response.headers["Cache-Control"] = (
             "no-store"
         )
+
+    return response
+
+
+# ==============================
+# HTTP SECURITY HEADERS
+# ==============================
+
+@app.after_request
+def apply_security_headers(response):
+
+    response.headers["X-Content-Type-Options"] = (
+        "nosniff"
+    )
+
+    response.headers["X-Frame-Options"] = (
+        "DENY"
+    )
+
+    response.headers["Referrer-Policy"] = (
+        "strict-origin-when-cross-origin"
+    )
+
+    response.headers["Permissions-Policy"] = (
+        "camera=(), microphone=(), geolocation=()"
+    )
+
+    if IS_PRODUCTION:
+
+        response.headers[
+            "Strict-Transport-Security"
+        ] = "max-age=31536000"
+
+    return response
+
+
+# ==============================
+# REQUEST SIZE ERROR HANDLER
+# ==============================
+
+@app.errorhandler(RequestEntityTooLarge)
+def handle_request_too_large(error):
+
+    response = jsonify({
+
+        "error": "Request exceeds the allowed size.",
+
+        "code": "request_too_large"
+
+    })
+
+    response.status_code = 413
+
+    response.headers["Cache-Control"] = (
+        "no-store"
+    )
+
+    return response
+
+
+# ==============================
+# RATE LIMIT ERROR HANDLER
+# ==============================
+
+@app.errorhandler(TooManyRequests)
+def handle_rate_limit(error):
+
+    response = jsonify({
+
+        "error": (
+            "Too many requests. "
+            "Please try again later."
+        ),
+
+        "code": "rate_limit_exceeded"
+
+    })
+
+    response.status_code = 429
+
+    response.headers["Cache-Control"] = (
+        "no-store"
+    )
 
     return response
 
@@ -370,6 +594,7 @@ def login_page():
     "/api/auth/csrf",
     methods=["GET"]
 )
+@limiter.limit("60 per minute")
 def auth_csrf_token():
 
     response = jsonify({
@@ -391,6 +616,7 @@ def auth_csrf_token():
     "/api/auth/login",
     methods=["POST"]
 )
+@limiter.limit("5 per minute; 20 per hour")
 def auth_login():
 
     data = request.get_json(silent=True)
@@ -508,6 +734,7 @@ def auth_login():
     "/api/auth/demo",
     methods=["POST"]
 )
+@limiter.limit("10 per minute")
 def auth_demo_login():
 
     # Do not replace an existing authenticated session
@@ -1068,6 +1295,7 @@ def ticket_details_page(ticket_id):
     methods=["POST"]
 )
 @permission_required("ai.generate")
+@ai_generation_required
 def analyze_ticket_endpoint(ticket_id):
 
     try:
@@ -1167,6 +1395,7 @@ def analyze_ticket_endpoint(ticket_id):
 
 @app.route("/api/ai/analyze", methods=["POST"])
 @permission_required("ai.generate")
+@ai_generation_required
 def analyze_new_ticket():
 
     try:
@@ -1632,6 +1861,7 @@ def analytics_page():
     methods=["POST"]
 )
 @permission_required("ai.generate")
+@ai_generation_required
 def operational_insights_endpoint():
 
     # Validate dashboard filters
@@ -1798,5 +2028,21 @@ def operational_insights_endpoint():
         operational_insights_lock.release()
 
 
+
+# ==============================
+# APPLICATION STARTUP
+# ==============================
+
 if __name__ == "__main__":
-    app.run(debug=True, port=5001)
+
+    if IS_PRODUCTION:
+
+        raise RuntimeError(
+            "Use a production WSGI server."
+        )
+
+    app.run(
+        host="127.0.0.1",
+        debug=True,
+        port=5001
+    )

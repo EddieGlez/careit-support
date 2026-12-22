@@ -799,7 +799,7 @@
 
             </div>
 
-            {% if has_permission("ai.generate") %}
+            {% if has_permission("ai.generate") and ai_generation_enabled %}
             <button type="button"
                     id="generateInsightsButton"
                     class="btn btn-ai-insights"

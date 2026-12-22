@@ -202,7 +202,7 @@ Ticket #{{ ticket.ticket_id }} | CareIT Support
             {% endif %}
 
 
-            {% if has_permission("ai.generate") %}
+            {% if has_permission("ai.generate") and ai_generation_enabled %}
             <button type="button"
                     id="analyzeButton"
                     class="btn btn-outline-primary w-100">

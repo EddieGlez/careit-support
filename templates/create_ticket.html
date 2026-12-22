@@ -163,6 +163,7 @@ Create Ticket | CareIT Support
         and troubleshooting recommendations.
     </p>
 
+    {% if has_permission("ai.generate") and ai_generation_enabled %}
     <button type="button"
             id="analyzeButton"
             class="btn btn-outline-primary">
@@ -171,7 +172,7 @@ Create Ticket | CareIT Support
         Analyze with AI
 
     </button>
-
+    {% endif %}
     <!-- AI response messages -->
 
     <div id="aiMessage"
