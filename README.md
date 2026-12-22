@@ -1,26 +1,34 @@
 # CareIT Support
 
-![Tests](https://img.shields.io/badge/tests-678%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-85.65%25-brightgreen)
-![Authentication](https://img.shields.io/badge/authentication-Flask--Login-blue)
-![Authorization](https://img.shields.io/badge/authorization-RBAC-blue)
-![Password Security](https://img.shields.io/badge/passwords-scrypt-green)
-![Demo](https://img.shields.io/badge/portfolio-read--only%20demo-blue)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Tests](https://img.shields.io/badge/tests-701%20passed-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-85.29%25-brightgreen)
+![Python](https://img.shields.io/badge/Python-3.13-blue)
+![Database](https://img.shields.io/badge/database-MySQL-orange)
+![Framework](https://img.shields.io/badge/framework-Flask-lightgrey)
 
-CareIT Support is a full-stack healthcare IT operations and incident management portfolio platform that simulates enterprise healthcare information systems support.
+CareIT Support is a full-stack healthcare IT incident management and analytics platform designed to demonstrate application support, software development, data analytics and secure system administration.
 
-The application combines ticket lifecycle management, service-level agreement (SLA) monitoring, operational analytics, AI-assisted incident classification, automated reporting, and role-based access control.
+The application combines Python, Flask, MySQL, Pandas and OpenAI-powered analysis to support incident tracking, ticket prioritization, SLA monitoring, operational reporting and AI-assisted troubleshooting.
 
-Built with Python, Flask, MySQL, Pandas, JavaScript, Bootstrap, Chart.js, and the OpenAI API, CareIT Support demonstrates healthcare IT workflows, software engineering, database management, application security, and automated quality assurance.
+Built as an independent portfolio project, CareIT Support demonstrates how modern information technology solutions can support healthcare information systems and operational decision-making.
 
-The platform includes administrator and analyst workflows, read-only viewer permissions, and credential-free portfolio demonstration access. Demonstration data is intended to be exclusively fictional. The application remains in local development pending production security hardening.
+All demonstration records are fictional. The application does not contain real patient information and is not intended for clinical use.
+
+## Project Links
+
+- [Portfolio — Eddie Gonzalez](https://eddiegonzalez.me)
+- [Source code](https://github.com/EddieGlez/careit-support)
+- Live demo: deployment pending (planned host: `careit.eddiegonzalez.me`)
+
+**Release status:** Version 1.0 application implementation and local QA complete; hosting and release publication pending.
 
 ## Incident Management
 
 - Create, view, update, search, filter, and delete incident tickets.
 - Categorize incidents by application and department, and track priority and status.
 - Record resolution notes and maintain resolution timestamps.
-- Generate AI-assisted ticket classifications, suggested priorities, and troubleshooting recommendations on demand.
+- Generate AI-assisted ticket classifications, suggested priorities, and troubleshooting recommendations on demand in authorized local development sessions.
 - Reuse saved AI analysis for previously analyzed tickets while preserving the actual ticket priority for human decision-making.
 - Validate required fields, data types, allowed values, and input lengths on the server.
 
@@ -102,7 +110,7 @@ user actions. Individual ticket descriptions,
 ticket IDs and resolution notes are excluded from
 the operational insights payload.
 
-AI-generated recommendations require human review.
+AI-generated recommendations require human review. New AI generation is disabled in production for all roles; previously saved ticket recommendations remain visible. Live AI operational insights can be explored in authorized local development sessions when enabled.
 
 ## Reporting and Data Exports
 
@@ -140,7 +148,7 @@ spreadsheet formula injection.
 | POST | /api/analytics/insights | Generate AI insights |
 | GET | /api/reports/{report_name}/csv | Download CSV |
 
-All analytics and report endpoints require authentication. AI generation requires administrator or analyst permissions; viewers and demo visitors can access existing results and read-only reports.
+All analytics and report endpoints require authentication. AI generation requires administrator or analyst permissions, an enabled AI configuration, and a non-production environment. Viewers and demo visitors can access saved ticket recommendations and read-only reports.
 
 ## Authentication and Authorization
 
@@ -151,7 +159,7 @@ All analytics and report endpoints require authentication. AI generation require
 - Database-backed identity, account status, and role validation.
 - Administrator, Analyst, and Viewer roles with backend permission decorators.
 - Role-specific frontend navigation and action controls.
-- CSRF protection for login, logout, and demo authentication endpoints.
+- Centralized CSRF protection for POST, PUT, PATCH, and DELETE requests to matched application routes, including authentication and AI endpoints.
 - Signed session cookies with HttpOnly, SameSite, and configurable Secure attributes.
 - Session expiration, logout, and enforcement of account deactivation and role changes.
 - Generic invalid-credentials responses and authentication response cache protection.
@@ -180,8 +188,10 @@ All analytics and report endpoints require authentication. AI generation require
 | View operational analytics | Yes | Yes | Yes |
 | Download CSV reports | Yes | Yes | Yes |
 | View saved AI recommendations | Yes | Yes | Yes |
-| Generate AI recommendations | Yes | Yes | No |
-| Generate AI operational insights | Yes | Yes | No |
+| Generate AI recommendations (development only) | Yes* | Yes* | No |
+| Generate AI operational insights (development only) | Yes* | Yes* | No |
+
+*AI generation also requires `AI_GENERATION_ENABLED=true` in development. Production blocks new AI generation for every role.
 
 Authorization is enforced on the server, not merely by hiding frontend controls. The demo uses the Viewer role; visitors cannot select their own role or initiate paid AI requests. Database account status and roles are evaluated on authenticated requests.
 
@@ -224,7 +234,7 @@ flowchart TD
 | GET | `/api/auth/me` | Retrieve authenticated identity |
 | POST | `/api/auth/logout` | End the current browser session |
 
-Authentication is required by default for registered application routes outside the public allowlist. Unauthenticated protected API requests return HTTP 401; authenticated requests lacking permissions return HTTP 403.
+Authentication is required by default for registered application routes outside the public allowlist. Unauthenticated protected API requests return HTTP 401; authenticated requests with valid CSRF tokens (where required) but insufficient permissions return HTTP 403. Missing or invalid CSRF tokens on otherwise eligible state-changing requests return HTTP 400 with `csrf_failed`.
 
 ## Technology Stack
 
@@ -238,6 +248,9 @@ Authentication is required by default for registered application routes outside 
 - Flask-WTF and WTForms
 - Werkzeug password hashing
 - python-dotenv
+- Flask-Limiter
+- Redis (production rate-limit storage)
+- Gunicorn (production WSGI server)
 
 ### Data Analytics
 
@@ -284,7 +297,7 @@ cd careit-support
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-cp .env.example .env
+cp -n .env.example .env
 ```
 
 For an existing clone, skip the clone command. Do not overwrite an existing `.env` file.
@@ -324,6 +337,9 @@ SESSION_COOKIE_SECURE=false
 DEMO_ENABLED=false
 DEMO_USER_ID=
 DEMO_SESSION_MINUTES=30
+APP_ENV=development
+AI_GENERATION_ENABLED=false
+RATE_LIMIT_STORAGE_URI=memory://
 ```
 
 Generate a random Flask secret key and place the output privately in `.env`:
@@ -332,7 +348,7 @@ Generate a random Flask secret key and place the output privately in `.env`:
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Supply an OpenAI API key for live AI generation. Do not publish credentials, passwords, secret keys, or real environment files. The Secure cookie setting above is for local HTTP only; production must use HTTPS and `SESSION_COOKIE_SECURE=true`.
+To enable live AI generation locally, set `AI_GENERATION_ENABLED=true` and supply an OpenAI API key and a supported model. Leave AI disabled for a no-cost demonstration. Production disables new AI generation regardless of this flag; do not provision a paid OpenAI key for the public demo. Do not publish credentials, passwords, secret keys, or real environment files. The Secure cookie setting above is for local HTTP only; production must use HTTPS and `SESSION_COOKIE_SECURE=true`.
 
 ### Create an administrator
 
@@ -402,6 +418,7 @@ careit-support/
 │   ├── login.html
 │   ├── dashboard.html
 │   ├── tickets.html
+│   ├── create_ticket.html
 │   ├── ticket_details.html
 │   └── analytics.html
 ├── static/
@@ -409,6 +426,8 @@ careit-support/
 │   │   ├── login.css
 │   │   └── auth.css
 │   └── js/
+│       ├── csrf.js
+│       ├── create_ticket.js
 │       ├── login.js
 │       ├── auth.js
 │       ├── ticket_details.js
@@ -422,7 +441,13 @@ careit-support/
 │   ├── test_rbac_integration.py
 │   ├── test_demo_service.py
 │   ├── test_demo_integration.py
-│   └── test_authentication_security.py
+│   ├── test_authentication_security.py
+│   ├── test_csrf_security.py
+│   └── test_production_security.py
+├── docs/
+│   └── security/
+│       ├── THREAT_MODEL.md
+│       └── SECURITY_REQUIREMENTS.md
 ├── .env.example
 ├── .env.test.example
 ├── .gitignore
@@ -438,15 +463,17 @@ CareIT Support includes automated tests for application functionality, data inte
 
 ### Verified Test Results
 
-| Metric | Latest local milestone |
+| Metric | Version 1.0 local regression |
 |---|---:|
-| Passing tests | 678 |
+| Passing tests | 701 |
 | Failed tests | 0 |
 | Authentication-related tests | 330 |
-| Overall measured backend statement coverage | 85.65% |
+| Overall measured backend statement coverage | 85.29% |
 | Minimum coverage target | 80% |
+| Isolated database cleanup | Passed |
+| Targeted browser smoke testing | Passed |
 
-The badges reflect the reported local authentication milestone, not live CI status. The original December 17, 2026 QA baseline was 348 passing tests and 82.77% backend coverage (778 of 940 statements, 13.98 seconds). The latest suite measures additional authentication modules, so coverage figures are not directly comparable over an identical codebase. Current per-module percentages and execution time are available from the generated coverage report.
+The badges reflect reported local regression results, not live CI status. Backend statement coverage measures executed Python statements, not frontend coverage or security certification.
 
 ### Test Distribution
 
@@ -461,12 +488,15 @@ The badges reflect the reported local authentication milestone, not live CI stat
 | Demo service unit tests | 40 |
 | Demo integration tests | 49 |
 | Comprehensive authentication security | 50 |
-| **Total** | **678** |
+| Centralized CSRF security | 17 |
+| Production security controls | 6 |
+| **Total** | **701** |
 
 ### Authentication Security Coverage
 
 - Valid and invalid credentials, malformed requests, and generic authentication errors.
-- Authentication endpoint CSRF validation, including foreign and pre-login tokens.
+- Centralized CSRF validation across all nine state-changing endpoints, including missing, invalid, cross-session and pre-login tokens.
+- AI generation disabling, oversized request rejection and essential HTTP security headers.
 - Session initialization, expiration, cookie attributes, and logout.
 - Account deletion, deactivation, and role-change enforcement.
 - Reserved demo account restrictions and demo privilege escalation prevention.
@@ -497,7 +527,7 @@ A running local MySQL server is required for integration tests. Configure the de
 
 Use `.env.test.example` as the template for `.env.test` and supply local test database credentials. Do not copy production credentials or commit either local environment file.
 
-Database-backed CRUD, authentication, authorization, demo, and migrated analytics integration tests use the isolated test database. Temporary users and tickets are cleaned up after tests. The final authentication regression verified test database cleanup. Relevant AI tests mock or block external requests rather than making paid API calls. File export tests redirect output to temporary directories. Standardized test isolation and reproducible CI setup remain part of the planned CI phase.
+Database-backed CRUD, authentication, authorization, demo, and migrated analytics integration tests use the isolated test database. Temporary users and tickets are cleaned up after tests. The version 1.0 regression verified test database cleanup. Relevant AI tests mock or block external requests rather than making paid API calls. File export tests redirect output to temporary directories. Automated CI remains a future enhancement. Run tests in development mode with AI enabled for mocked AI regression cases; never target a production database.
 
 ### Running Tests
 
@@ -563,82 +593,90 @@ Generated coverage files and local credentials should remain excluded from versi
 
 ## Security and Production Readiness
 
-
-### Security Engineering Documentation
-
-The application follows a documented security
-hardening process informed by OWASP guidance
-and STRIDE threat modeling.
+The application follows a documented security engineering process informed by OWASP guidance and STRIDE threat modeling.
 
 - [Threat Model](docs/security/THREAT_MODEL.md)
 - [Security Requirements](docs/security/SECURITY_REQUIREMENTS.md)
 
-These documents describe identified security risks,
-application trust boundaries, proposed mitigations,
-and measurable acceptance criteria for production
-readiness.
-
+These documents describe risks, trust boundaries, mitigations and acceptance criteria. They are planning documents and may include controls deferred beyond version 1.0.
 
 ### Implemented Security Controls
 
-- Scrypt password hashing and parameterized authentication database queries.
-- Authentication endpoint CSRF protection and default authentication for protected registered routes.
-- Server-side RBAC and role-specific interface controls.
-- Database-backed identity, role, and account status validation.
-- Signed session cookies, session expiration, HttpOnly and SameSite attributes, and configurable Secure attributes.
-- Restricted demo sessions and reserved demo account protection.
-- Generic authentication errors and no-store response cache protection.
-- Environment-based credential management and isolated integration test database.
+- Scrypt password hashing, parameterized SQL queries, and server-side input validation.
+- Authentication by default for protected routes, database-backed account status and role checks, and server-side RBAC.
+- Centralized Flask-WTF CSRF enforcement with a shared same-origin frontend request utility and session-bound tokens.
+- Signed session cookies, session expiration, HttpOnly and SameSite attributes, and mandatory Secure cookies in production.
+- Restricted demo sessions, reserved demo account protection, generic authentication errors and no-store response caching.
+- Production-only IP-based rate limiting through Flask-Limiter and Redis-backed storage.
+- A 64 KiB request body limit and standardized JSON security errors (400, 413 and 429).
+- HTTP security headers: X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy and production HSTS.
+- Production trusted-host configuration and disabled Flask development server startup in production.
+- Backend enforcement that disables new AI generation in production, including for administrators and analysts; corresponding generation controls are hidden.
+- Environment-based credential management, isolated integration testing and Gunicorn support.
 
-### Remaining Production Security Work
+### Production Rate Limits
 
-- Application-wide CSRF enforcement for state-changing operations.
-- Authentication, demo, API, and AI rate limiting and abuse prevention.
-- Request body size and resource limits.
-- Security headers and Content Security Policy (CSP).
-- Session replay and server-side revocation hardening; clearing a signed client-side session cookie does not independently revoke a previously copied cookie.
-- Password hashing cost review and timing-based account enumeration assessment.
-- Structured application and security event logging.
-- Automated dependency vulnerability scanning and CI enforcement.
-- Production HTTPS, Secure cookies, disabled debug mode, and production-grade WSGI serving.
-- Restricted production database access, fictional-only data verification, and operational monitoring.
+| Scope | Configured limit per client IP |
+|---|---|
+| Application-wide requests | 300 per minute |
+| Standard login | 5 per minute and 20 per hour |
+| Demo login | 10 per minute |
+| CSRF token retrieval | 60 per minute |
 
-CareIT Support is not yet ready for unrestricted public production deployment. Automated test results establish behavior in tested scenarios, not independent security certification. Statement coverage measures executed backend code, not complete behavioral correctness, frontend coverage, or security. The application is not a certified clinical information system and must not be used to store protected health information (PHI) or real patient records.
+These limits are configured for production; Redis connectivity, actual enforcement and trustworthy client IP handling must be verified on the hosting platform.
 
-## Development Roadmap
+### Deployment Configuration
 
-- [x] Database architecture and seed data
-- [x] Flask application architecture
-- [x] Ticket lifecycle management
-- [x] Application and department reference data
-- [x] AI-assisted ticket analysis
-- [x] SLA monitoring and operational analytics
-- [x] CSV reporting
-- [x] Interactive analytics dashboard
-- [x] Comprehensive application quality assurance
-- [x] User authentication and password security
-- [x] Role-based access control
-- [x] Restricted portfolio demonstration access
-- [x] Authentication security integration testing and final review
-- [ ] Application-wide security and abuse prevention (9.6)
-- [ ] Structured application and security logging (9.7)
-- [ ] Performance optimization (9.8)
-- [ ] Continuous integration and deployment with GitHub Actions (9.9)
-- [ ] Final production quality assurance (9.10)
-- [ ] Secure production deployment (10)
+The planned production host is `careit.eddiegonzalez.me`. Use a production WSGI server, a restricted MySQL account and a Redis service. Supply configuration privately through the hosting environment, not through committed credentials.
+
+```dotenv
+APP_ENV=production
+AI_GENERATION_ENABLED=false
+SESSION_COOKIE_SECURE=true
+RATE_LIMIT_STORAGE_URI=<private-redis-connection-uri>
+DEMO_ENABLED=true
+DEMO_USER_ID=<dedicated-viewer-user-id>
+DEMO_SESSION_MINUTES=30
+```
+
+Also configure the database connection and a unique production `SECRET_KEY`. Do not copy local test credentials or include a paid OpenAI API key. The demo must use fictional records only. The placeholders above must be replaced with actual deployment values.
+
+Gunicorn application entry point:
+
+```bash
+gunicorn app:app
+```
+
+The hosting platform determines the bind address, port, worker configuration and trusted proxy settings. HTTPS termination, HTTP-to-HTTPS redirects and debug disabling must be confirmed in the deployed environment. HSTS does not itself configure HTTPS or redirect incoming HTTP requests.
+
+### Release and Deployment Status
+
+Local implementation and regression testing for version 1.0 are complete. Before public launch, complete the dependency vulnerability audit, configure hosting and HTTPS, verify Redis-backed rate limits and proxy handling, confirm production database isolation and fictional-only data, and perform a focused live smoke test. The live demo URL will be added after deployment is verified.
+
+### Known Limitations and Future Enhancements
+
+- New AI generation is intentionally unavailable in production; saved ticket recommendations remain accessible.
+- CSV reports are not scoped to the active dashboard filters.
+- A comprehensive Content Security Policy, structured security logging, performance optimization and automated CI/CD are deferred.
+- Clearing a signed client-side session cookie does not independently revoke a previously copied cookie; server-side session revocation is a future enhancement.
+- IP-based rate limits are not comprehensive protection against distributed abuse. Independent penetration testing and password hashing cost review are outside the initial portfolio scope.
+
+Local automated tests establish behavior in tested scenarios, not independent security certification or full production verification.
+
+## Version 1.0 Roadmap
+
+- [x] Full-stack incident management and MySQL data architecture
+- [x] AI-assisted ticket analysis and operational insights
+- [x] Interactive analytics, SLA monitoring and CSV reporting
+- [x] Authentication, RBAC and restricted portfolio demonstration
+- [x] Centralized CSRF protection and essential production security implementation
+- [x] Local QA: 701 passing tests, zero failures, 85.29% backend coverage
+- [ ] Final dependency vulnerability review and GitHub v1.0.0 release
+- [ ] Production hosting, custom domain, HTTPS and live environment verification
+- [ ] Portfolio publication
 
 ## Project Disclaimer
 
-CareIT Support is an independent educational
-portfolio project.
+CareIT Support is an independent educational portfolio project. All incident records are intended to be fictional. SLA targets are demonstration values and do not represent official healthcare organization policies.
 
-All incident records are intended to be fictional.
-SLA targets are demonstration values and do not
-represent official healthcare organization policies.
-
-The project is not affiliated with or endorsed by
-any healthcare organization.
-
-The application is currently a local development
-demonstration and is not intended for production
-healthcare use.
+The project is not affiliated with or endorsed by any healthcare organization. It is not a certified clinical information system and must not be used to store protected health information (PHI), real patient records or other sensitive healthcare data.
